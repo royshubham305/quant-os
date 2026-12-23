@@ -1,0 +1,62 @@
+plugins {
+    id 'com.android.application'
+}
+
+/* A throwaway app that answers the Phase 0 questions about GeckoView. It
+   installs beside Quant OS and shares its Tor code and OS page. */
+def x86 = project.hasProperty('x86')
+def geckoVersion = '162.0.20261218144139'
+def quant = rootProject.file('../app/src/main')
+
+android {
+    namespace = 'dev.quant.os'
+    compileSdk { version = release(37) { minorApiLevel = 2 } }
+
+    defaultConfig {
+        applicationId = 'dev.quartz.os.geckotrial'
+        minSdk = 26
+        targetSdk = 34
+        versionCode = 1
+        versionName = 'trial-1'
+        ndk { abiFilters = [x86 ? 'x86_64' : 'arm64-v8a'] }
+    }
+
+    sourceSets {
+        main {
+            java.srcDirs = ['src/main/java', layout.buildDirectory.dir('quant-java').get().asFile]
+            res.srcDirs = [new File(quant, 'res')]
+            jniLibs.srcDirs = [new File(quant, 'jniLibs')]
+            assets.srcDirs = ['src/main/assets', layout.buildDirectory.dir('quant-assets').get().asFile]
+        }
+    }
+
+    /* Test hooks (direct mode, custom SOCKS port) exist only in the emulator build. */
+    defaultConfig { buildConfigField 'boolean', 'HOOKS', "${x86}" }
+    buildFeatures { buildConfig = true }
+
+    buildTypes { release { minifyEnabled = false } }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    packaging { jniLibs { useLegacyPackaging = true } }
+}
+
+/* The real Tor engine, minus the WebView proxy that this app replaces. */
+tasks.register('quantJava', Sync) {
+    from(new File(quant, 'java')) {
+        include '**/TorEngine.java', '**/TorGate.java', '**/AdBlock.java', '**/TorService.java'
+    }
+    into layout.buildDirectory.dir('quant-java')
+}
+tasks.register('quantAssets', Sync) {
+    from(new File(quant, 'assets')) { include 'quant-os.html' }
+    into layout.buildDirectory.dir('quant-assets')
+}
+tasks.named('preBuild') { dependsOn 'quantJava', 'quantAssets' }
+
+dependencies {
+    implementation "org.mozilla.geckoview:geckoview-${x86 ? 'x86_64' : 'arm64-v8a'}:${geckoVersion}"
+}

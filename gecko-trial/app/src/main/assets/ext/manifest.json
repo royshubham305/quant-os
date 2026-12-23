@@ -1,0 +1,24 @@
+{
+  "manifest_version": 2,
+  "name": "Quant bridge",
+  "version": "1.0",
+  "browser_specific_settings": { "gecko": { "id": "bridge@quant.os" } },
+  "content_scripts": [
+    {
+      "matches": ["resource://android/assets/*"],
+      "js": ["bridge.js"],
+      "run_at": "document_start"
+    }
+  ],
+  "background": { "scripts": ["background.js"] },
+  "permissions": [
+    "mozillaAddons",
+    "resource://android/assets/*",
+    "geckoViewAddons",
+    "nativeMessaging",
+    "nativeMessagingFromContent",
+    "webRequest",
+    "webRequestBlocking",
+    "<all_urls>"
+  ]
+}
