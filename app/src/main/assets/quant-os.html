@@ -1432,27 +1432,6 @@ html[data-theme="paper"] .np-panel{background:rgba(250,250,252,.96);border-color
 .btab-x{display:grid;place-items:center;width:16px;height:16px;border-radius:4px;flex:0 0 auto}
 .btab-x .ico{width:9px;height:9px}
 .btab-x:hover{background:rgba(255,255,255,.14)}
-.btab-new{
-  width:26px;height:26px;border-radius:6px;border:0;background:transparent;color:var(--muted);
-  display:grid;place-items:center;cursor:pointer;flex:0 0 auto;
-}
-.btab-new:hover{background:rgba(255,255,255,.08);color:var(--text)}
-.btab-new .ico{width:13px;height:13px}
-.bnav{padding:5px 7px;gap:4px;border-bottom:1px solid var(--line);background:var(--panel)}
-.bnav .tb-icon{width:28px;height:28px;flex:0 0 auto}
-.bnav .tb-icon.disabled{opacity:.3;pointer-events:none}
-.bnav .tb-icon.on{background:var(--accent-soft);color:var(--accent)}
-.bchrome{
-  display:flex;align-items:center;gap:8px;padding:3px 9px;border-bottom:1px solid var(--line);
-  background:var(--panel-2);font-size:9.5px;color:var(--dim);flex:0 0 auto;
-}
-.bstat{display:flex;align-items:center;gap:5px;flex:1;min-width:0}
-.bstat .ico{width:11px;height:11px;flex:0 0 auto}
-.bstat b{font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bmode{display:inline-flex;flex:0 0 auto;border:1px solid var(--line);border-radius:7px;overflow:hidden}
-.bmode button{border:0;background:transparent;color:var(--dim);font:inherit;font-size:9px;line-height:1;padding:4px 6px;cursor:pointer}
-.bmode button+button{border-left:1px solid var(--line)}
-.bmode button.on{background:var(--accent-soft);color:var(--accent)}
 .btab-page{display:none;position:absolute;inset:0;overflow:hidden;background:#fff}
 .btab-page.on{display:block}
 .btab-page .bframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
@@ -1466,23 +1445,7 @@ html[data-theme="paper"] .np-panel{background:rgba(250,250,252,.96);border-color
 .bf-s{font-size:12px;color:rgba(255,255,255,.65);max-width:400px;line-height:1.5}
 .bf-actions{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;justify-content:center}
 .b2home{display:flex;flex-direction:column}
-.bh-net{font-family:var(--mono);font-size:9.5px;color:var(--dim);margin-bottom:10px;letter-spacing:.04em}
-.bh-search{display:flex;gap:6px;margin-bottom:20px}
-.bh-search input{
-  flex:1;min-width:0;height:38px;border-radius:10px;border:1px solid var(--line);
-  background:var(--panel-2);color:var(--text);padding:0 12px;font-size:13px;outline:none;
-}
-.bh-search input:focus{border-color:var(--accent)}
-.bh-search .tb-text{height:38px}
 .bhome h4{margin:0 0 8px;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
-.blinks{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:7px;margin-bottom:18px}
-.blink{
-  display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:11px 12px;border-radius:10px;
-  border:1px solid var(--line);background:var(--panel-2);color:var(--text);cursor:pointer;
-  font-size:12.5px;text-align:left;
-}
-.blink:hover{border-color:var(--accent);background:var(--panel-3)}
-.blink small{font-family:var(--mono);font-size:9px;color:var(--dim);letter-spacing:.03em}
 
 /* ---------------- network app ---------------- */
 .netapp .net-hero{
@@ -1681,7 +1644,6 @@ html[data-theme="paper"] .hw-net{color:rgba(0,0,0,.42)}
   .cc-actions .tb-text{font-size:10px}
   .lp-grid{grid-template-columns:repeat(3,58px);gap:12px}
   .lp-grid button{width:58px;height:58px;font-size:20px}
-  .bchrome{font-size:8.5px}
   .btab{min-width:80px;max-width:140px}
   .notes-app{grid-template-columns:132px 1fr}
   .notes-side-head{font-size:9.5px}
@@ -2970,18 +2932,87 @@ html[data-theme] .clock-tabs button.on{background:var(--ios-seg);color:var(--tex
 html[data-theme] .cf-time{font-family:var(--sans);font-size:clamp(60px,21vw,92px);font-weight:200;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
 html[data-theme] .cf-zone{font-family:var(--sans);font-size:13px}
 html[data-theme] .cf-date{font-size:17px}
-html[data-theme] .btabs,html[data-theme] .bnav,html[data-theme] .bchrome{background:var(--ios-bar);border-color:var(--ios-sep)}
+html[data-theme] .btabs{display:none;background:var(--ios-bar);border-color:var(--ios-sep)}
+@media (min-width:761px){html[data-theme] .btabs{display:flex}}
+.browser{position:relative;background:var(--ios-bg)}
+.browser .btile{display:grid;place-items:center;flex:none;width:58px;height:58px;border-radius:14px;color:#fff;font-size:26px;font-weight:600}
+.browser .bt-new{background:var(--ios-fill-2)}
+.browser .bt-new .ico{width:26px;height:26px}
+.btop{flex:none;display:flex;align-items:center;gap:10px;padding:6px 12px 8px;background:var(--ios-bg)}
+.baddr{position:relative;flex:1;min-width:0;display:flex;align-items:center;height:44px;border-radius:13px;background:var(--ios-fill);overflow:hidden}
+.baddr-btn{flex:none;display:flex;align-items:center;justify-content:center;gap:3px;min-width:46px;height:44px;padding:0 10px;border:0;background:none;color:var(--text);cursor:pointer}
+.baddr-btn .ico{width:19px;height:19px}
+.baddr-btn b{font-size:12px;font-weight:600;color:var(--ios-green)}
+.baddr:not(.has) .baddr-btn{visibility:hidden}
+html[data-theme] .burl{flex:1;height:44px;padding:0 2px;border:0;border-radius:0;background:none;color:var(--text);font-family:var(--sans);font-size:17px;text-align:center}
+.burl::placeholder{color:var(--dim)}
+.btop:not(.edit) .has .burl{color:transparent}
+.bshow{position:absolute;left:64px;right:64px;top:0;height:44px;display:flex;align-items:center;justify-content:center;gap:5px;pointer-events:none;font-size:17px;color:var(--text)}
+.bshow span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bshow .ico{flex:none;width:13px;height:13px;color:var(--dim)}
+.bshow em{flex:none;font-style:normal;font-size:14px;color:var(--danger)}
+.edit .bshow,.edit .baddr-btn{display:none}
+html[data-theme] .edit .burl{padding:0 14px;text-align:left}
+.bcancel{display:none;border:0;background:none;color:var(--accent);font:inherit;font-size:17px;padding:8px 0;cursor:pointer}
+.edit .bcancel{display:block}
+.bprog{position:absolute;left:0;bottom:0;width:30%;height:2.5px;border-radius:2px;background:var(--accent);opacity:0;transition:width .25s,opacity .3s}
+.bprog.on{opacity:1}
+.bbar{flex:none;display:flex;justify-content:space-around;align-items:center;height:50px;padding:0 6px;background:var(--ios-bar);border-top:.5px solid var(--ios-sep)}
+.bbar button{display:grid;place-items:center;width:56px;height:48px;border:0;background:none;color:var(--accent);cursor:pointer}
+.bbar button:active{opacity:.4}
+.bbar .ico{width:25px;height:25px}
+.bbar .disabled{color:var(--dim);opacity:.45;pointer-events:none}
+.btabs-n{display:grid;place-items:center;min-width:23px;height:23px;padding:0 3px;border:1.8px solid currentColor;border-radius:7px;font-size:12px;font-weight:700}
+.bscrim{position:absolute;inset:0;z-index:8;background:rgba(0,0,0,.45)}
+.bmenu{position:absolute;z-index:9;left:0;right:0;bottom:0;max-width:520px;max-height:100%;margin:0 auto;overflow:auto;padding:16px;border-radius:18px 18px 0 0;background:var(--ios-bg);box-shadow:0 0 0 .5px var(--ios-sep);animation:bup .24s cubic-bezier(.2,.9,.3,1)}
+@keyframes bup{from{transform:translateY(40%);opacity:0}}
+@media (prefers-reduced-motion:reduce){.bmenu{animation:none}}
+.bm-head{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.bm-head>div{flex:1;min-width:0}
+.bm-head b{display:block;font-size:17px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bm-head .btile{width:46px;height:46px;border-radius:11px;font-size:21px}
+.bstat{display:block;font-size:13px;color:var(--dim);overflow-wrap:anywhere}
+.bm-x{flex:none;display:grid;place-items:center;width:30px;height:30px;border:0;border-radius:50%;background:var(--ios-fill-2);color:var(--text);cursor:pointer}
+.bm-x .ico{width:12px;height:12px}
+.bmode{display:flex;padding:2px;margin-bottom:14px;border-radius:9px;background:var(--ios-fill)}
+.bmode button{flex:1;height:36px;border:0;border-radius:7px;background:none;color:var(--text);font:inherit;font-size:14px;cursor:pointer}
+.bmode button.on{background:var(--ios-seg);font-weight:600}
+.bm-list{border-radius:12px;background:var(--ios-card);overflow:hidden}
+.bm-row{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:50px;padding:0 16px;border:0;border-bottom:.5px solid var(--ios-sep);background:none;color:var(--text);font:inherit;font-size:17px;text-align:left;cursor:pointer}
+.bm-row:last-child{border:0}
+.bm-row .ico{width:21px;height:21px}
+.bm-row.on .ico{fill:currentColor;color:var(--accent)}
+.bmenu.home #b-star,.bmenu.home #b-reader,.bmenu.home #b-shield2,.bmenu.home #b-ext{opacity:.35;pointer-events:none}
+.bover{position:absolute;inset:0;z-index:9;display:flex;flex-direction:column;background:var(--ios-bg)}
+.bo-grid{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));grid-auto-rows:190px;gap:16px;padding:16px}
+.bo-card{position:relative;border-radius:16px;background:var(--ios-card);box-shadow:0 0 0 .5px var(--ios-sep)}
+.bo-card.on{box-shadow:0 0 0 2.5px var(--accent)}
+.bo-open{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:100%;height:100%;padding:14px;border:0;background:none;color:var(--text);font:inherit;cursor:pointer}
+.bo-open .btile{margin-bottom:8px}
+.bo-open b,.bo-open small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bo-open b{font-size:15px;font-weight:600}
+.bo-open small{font-size:12px;color:var(--dim)}
+.bo-x{position:absolute;top:0;right:0;display:grid;place-items:center;width:44px;height:44px;border:0;background:none;color:var(--dim);cursor:pointer}
+.bo-x .ico{width:13px;height:13px}
+.bo-bar{flex:none;display:flex;align-items:center;justify-content:space-between;height:50px;padding:0 16px;background:var(--ios-bar);border-top:.5px solid var(--ios-sep)}
+.bo-bar b{font-size:15px;font-weight:600}
+.bo-bar button{min-width:52px;height:48px;border:0;background:none;color:var(--accent);font:inherit;font-size:17px;font-weight:600;text-align:right;cursor:pointer}
+.bo-bar button:first-child{text-align:left}
+.bo-bar .ico{width:25px;height:25px;vertical-align:middle}
+.browser .bhome{padding:18px 16px 24px;background:var(--ios-bg)}
+.btiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:16px 6px;margin:4px 0 26px}
+.blink{display:flex;flex-direction:column;align-items:center;gap:7px;min-width:0;padding:0;border:0;background:none;color:var(--text);font:inherit;font-size:12px;cursor:pointer}
+.blink>span:last-child{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.blink:active{opacity:.5}
+.bcard{border-radius:14px;background:var(--ios-card);overflow:hidden}
+.bcard-row{display:flex;align-items:center;gap:12px;min-height:50px;padding:8px 16px;font-size:16px}
+.bcard-row+.bcard-row{border-top:.5px solid var(--ios-sep)}
+.bcard-row .ico{flex:none;width:21px;height:21px;color:var(--accent)}
+.browser .bnote{border:0;padding:0 16px;margin-top:10px;font-size:13px}
+.bn-in .btile{margin:0 auto 12px}
 html[data-theme] .btab{height:30px;font-size:13px;border:0;border-radius:9px;margin-bottom:5px}
 html[data-theme] .btab.on{background:var(--ios-fill)}
-html[data-theme] .bnav .burl{height:38px;border:0;border-radius:12px;background:var(--ios-fill);font-family:var(--sans);font-size:16px;text-align:center;min-width:0}
-html[data-theme] .bnav .burl:focus{text-align:left}
-html[data-theme] .bchrome{font-size:12px;padding:6px 12px}
-html[data-theme] .bmode button{font-size:12px;padding:6px 9px}
-html[data-theme] .bh-search input{height:44px;border:0;border-radius:12px;background:var(--ios-fill);font-size:16px}
-html[data-theme] .bh-search .tb-text{height:44px;border-radius:12px}
-html[data-theme] .bh-net,html[data-theme] .blink small{font-family:var(--sans);font-size:12px;letter-spacing:0}
 html[data-theme] .bhome h4{font-size:20px;font-weight:700;letter-spacing:-.02em;text-transform:none;color:var(--text)}
-html[data-theme] .blink{border:0;border-radius:14px;background:var(--ios-card);font-size:15px;padding:13px 14px}
 
 /* ---- identity ---- */
 html[data-theme] .id-root .id-hero{background:var(--ios-card);border:0;border-radius:12px;padding:14px 16px}
@@ -3200,7 +3231,11 @@ html[data-theme] body.lowpower .launcher,html[data-theme] body.lowpower .cc-scri
   <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V6.5l9-2v11.5"/><circle cx="6.6" cy="18" r="2.6"/><circle cx="15.6" cy="16" r="2.6"/></symbol>
   <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5 19 12 8 18.5v-13Z"/></symbol>
   <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8.5 5.5v13M15.5 5.5v13"/></symbol>
-  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6.5 10a5.5 5.5 0 0 1 11 0c0 5 2 6 2 6h-15s2-1 2-6Z"/><path d="M10 19a2 2 0 0 0 4 0"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7.5 2.7v5.6c0 4.6-3.1 7.9-7.5 9.7-4.4-1.8-7.5-5.1-7.5-9.7V5.7z"/></symbol>
+<symbol id="i-dots" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12h.01M12 12h.01M16 12h.01" stroke-width="2.4"/></symbol>
+<symbol id="i-text" viewBox="0 0 24 24"><path d="M5 6h14M5 10h14M5 14h14M5 18h8"/></symbol>
+<symbol id="i-open" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24"><path d="M6.5 10a5.5 5.5 0 0 1 11 0c0 5 2 6 2 6h-15s2-1 2-6Z"/><path d="M10 19a2 2 0 0 0 4 0"/></symbol>
 </svg>
 
 <div id="desktop">
@@ -25304,37 +25339,63 @@ html[data-theme] body.lowpower .launcher,html[data-theme] body.lowpower .cc-scri
     var seq = 0;
     var NATIVE = !!(Q.nativeView && Q.nativeView.available());
 
+    function row(id, icon, label) {
+      return '<button class="bm-row" id="' + id + '" type="button"><span>' + label + '</span>' + Q.icon(icon) + '</button>';
+    }
     body.innerHTML =
       '<div class="browser b2">' +
-        '<div class="btabs" id="btabs"><div class="btabs-list" id="btabs-list"></div>' +
-          '<button class="btab-new" id="b-newtab" type="button" aria-label="New tab">' + Q.icon('plus') + '</button></div>' +
-        '<div class="toolbar bnav">' +
-          '<button class="tb-icon" id="b-back" title="Back" type="button">' + Q.icon('back') + '</button>' +
-          '<button class="tb-icon" id="b-fwd" title="Forward" type="button">' + Q.icon('chevron') + '</button>' +
-          '<button class="tb-icon" id="b-reload" title="Reload" type="button">' + Q.icon('refresh') + '</button>' +
-          '<input class="burl" id="b-url" type="text" placeholder="Search or enter website" autocomplete="off" spellcheck="false" aria-label="Address">' +
-          '<button class="tb-icon" id="b-go" title="Go" type="button">' + Q.icon('chevron') + '</button>' +
-          '<button class="tb-icon" id="b-star" title="Bookmark" type="button">' + Q.icon('star') + '</button>' +
-        '</div>' +
-        '<div class="bchrome">' +
-          '<span class="bstat" id="bstat">' + Q.icon('globe') + '<b id="bstat-txt">Ready</b></span>' +
-          (NATIVE
-            ? '<span class="bmode" id="bmode" role="group" aria-label="Site mode">' +
-                '<button type="button" data-mode="desktop">Desktop</button>' +
-                '<button type="button" data-mode="mobile">Mobile</button>' +
-              '</span>'
-            : '') +
-          '<button class="linkbtn" id="b-reader" type="button">Reader</button>' +
-          '<button class="linkbtn" id="b-shield" type="button">Shields</button>' +
-          '<button class="linkbtn" id="b-ext" type="button">' + extLabel() + '</button>' +
+        '<div class="btabs" id="btabs"><div class="btabs-list" id="btabs-list"></div></div>' +
+        '<div class="btop">' +
+          '<div class="baddr" id="baddr">' +
+            '<button class="baddr-btn" id="b-shield" type="button" aria-label="Shields">' + Q.icon('shield') + '<b id="b-shield-n"></b></button>' +
+            '<input class="burl" id="b-url" type="text" inputmode="url" enterkeyhint="go" autocapitalize="off" placeholder="Search or enter website" autocomplete="off" spellcheck="false" aria-label="Address">' +
+            '<div class="bshow" id="bshow" aria-hidden="true"></div>' +
+            '<button class="baddr-btn" id="b-reload" type="button" aria-label="Reload">' + Q.icon('refresh') + '</button>' +
+            '<i class="bprog" id="bprog"></i>' +
+          '</div>' +
+          '<button class="bcancel" id="b-cancel" type="button">Cancel</button>' +
+          /* The agent types an address and presses this one. */
+          '<button id="b-go" type="button" hidden>Go</button>' +
         '</div>' +
         '<div class="bframe-wrap" id="b-wrap"></div>' +
+        '<div class="bbar" role="toolbar" aria-label="Browser">' +
+          '<button id="b-back" type="button" aria-label="Back">' + Q.icon('back') + '</button>' +
+          '<button id="b-fwd" type="button" aria-label="Forward">' + Q.icon('chevron') + '</button>' +
+          '<button id="b-newtab" type="button" aria-label="New tab">' + Q.icon('plus') + '</button>' +
+          '<button id="b-menu" type="button" aria-label="Page menu">' + Q.icon('dots') + '</button>' +
+          '<button id="b-tabs" type="button" aria-label="Tabs"><span class="btabs-n" id="btabs-n">1</span></button>' +
+        '</div>' +
+        '<div class="bscrim" id="bscrim" hidden></div>' +
+        '<div class="bmenu" id="bmenu" role="dialog" aria-label="Page menu" hidden>' +
+          '<div class="bm-head"><span class="btile" id="bm-tile"></span><div><b id="bm-title"></b>' +
+            '<span class="bstat" id="bstat"><span id="bstat-txt">Ready</span></span></div>' +
+            '<button class="bm-x" id="bm-x" type="button" aria-label="Close menu">' + Q.icon('close') + '</button></div>' +
+          (NATIVE
+            ? '<div class="bmode" id="bmode" role="group" aria-label="Site mode">' +
+                '<button type="button" data-mode="mobile">Mobile site</button>' +
+                '<button type="button" data-mode="desktop">Desktop site</button>' +
+              '</div>'
+            : '') +
+          '<div class="bm-list">' + row('b-star', 'star', 'Add to Favourites') + row('b-reader', 'text', 'Read text version') +
+            row('b-shield2', 'shield', 'Shields') + row('b-ext', 'open', extLabel()) + '</div>' +
+        '</div>' +
+        '<div class="bover" id="bover" role="dialog" aria-label="Tabs" hidden>' +
+          '<div class="bo-grid" id="bo-grid"></div>' +
+          '<div class="bo-bar"><button id="bo-new" type="button" aria-label="New tab">' + Q.icon('plus') + '</button>' +
+            '<b id="bo-n"></b><button id="bo-done" type="button">Done</button></div>' +
+        '</div>' +
       '</div>';
 
     var wrap = body.querySelector('#b-wrap');
     var urlEl = body.querySelector('#b-url');
     var statEl = body.querySelector('#bstat-txt');
     var tabsList = body.querySelector('#btabs-list');
+    var addrEl = body.querySelector('#baddr');
+    var showEl = body.querySelector('#bshow');
+    var progEl = body.querySelector('#bprog');
+    var menuEl = body.querySelector('#bmenu');
+    var overEl = body.querySelector('#bover');
+    var scrimEl = body.querySelector('#bscrim');
     var backBtn = body.querySelector('#b-back');
     var fwdBtn = body.querySelector('#b-fwd');
     var starBtn = body.querySelector('#b-star');
@@ -25367,6 +25428,44 @@ html[data-theme] body.lowpower .launcher,html[data-theme] body.lowpower .cc-scri
     paintMode();
     if (NATIVE) Q.nativeView.setMode(MODE);
 
+    /* A native page is drawn above this document and would cover the menu, so
+       the page is put away while a sheet is open (see paneShouldShow). */
+    function sheetOpen() { return !menuEl.hidden || !overEl.hidden; }
+    function closeSheets() {
+      if (!sheetOpen()) return false;
+      menuEl.hidden = overEl.hidden = scrimEl.hidden = true;
+      syncPane();
+      return true;
+    }
+    function openSheet(el) {
+      closeSheets();
+      urlEl.blur();
+      el.hidden = false;
+      scrimEl.hidden = el !== menuEl;
+      syncPane();
+    }
+
+    /* A letter on a colour. Real site icons would be extra requests. */
+    var TILES = ['#0a84ff', '#30b454', '#ff9500', '#ff375f', '#5e5ce6', '#1fa3b8', '#bf5af2', '#a2845e'];
+    function tileOf(name, host) {
+      /* en.wikipedia.org reads as W, not E */
+      if (name === host) name = host.split('.').slice(-2)[0];
+      var h = 0;
+      for (var i = 0; i < host.length; i++) h = (h * 31 + host.charCodeAt(i)) >>> 0;
+      return '<span class="btile" style="background:' + TILES[h % TILES.length] + '">' + Q.esc((name || host || '?').trim().charAt(0).toUpperCase()) + '</span>';
+    }
+
+    /* The address as people read it: the site's name. Tapping it shows and
+       selects the full address, which stays in the field all the time. */
+    function paintAddress() {
+      var t = current(), u = (t && t.url) || '', plain = /^http:/i.test(u);
+      addrEl.classList.toggle('has', !!u);
+      showEl.innerHTML = u ? (plain ? '<em>Not Secure</em>' : Q.icon('lock')) + '<span>' + Q.esc(hostOf(u)) + '</span>' : '';
+      progEl.classList.toggle('on', !!(t && t.loading));
+      progEl.style.width = t && t.progress ? Math.max(8, t.progress) + '%' : '';
+      body.querySelector('#btabs-n').textContent = tabs.length > 99 ? '99' : tabs.length;
+    }
+
     function current() {
       for (var i = 0; i < tabs.length; i++) if (tabs[i].id === active) return tabs[i];
       return null;
@@ -25395,47 +25494,36 @@ html[data-theme] body.lowpower .launcher,html[data-theme] body.lowpower .cc-scri
 
     function homePage(tab) {
       var bms = bookmarks();
-      var links = QUICK.map(function (l) {
-        return '<button class="blink" data-url="' + Q.esc(l.url) + '" type="button">' + Q.esc(l.name) +
-          '<small>' + Q.esc(l.note) + '</small></button>';
-      }).join('');
-      var bm = bms.length ? '<h4>Bookmarks</h4><div class="blinks">' + bms.map(function (b) {
-        return '<button class="blink" data-url="' + Q.esc(b.url) + '" type="button">' + Q.esc(b.title) +
-          '<small>' + Q.esc(hostOf(b.url)) + '</small></button>';
-      }).join('') + '</div>' : '';
+      function tiles(list) {
+        return '<div class="btiles">' + list.map(function (l) {
+          return '<button class="blink" data-url="' + Q.esc(l.url) + '" type="button">' + tileOf(l.name, hostOf(l.url)) +
+            '<span>' + Q.esc(l.name) + '</span></button>';
+        }).join('') + '</div>';
+      }
+      var mine = bms.map(function (b) { return { name: b.title || hostOf(b.url), url: b.url }; });
+      var ads = Q.adblock ? (Q.adblock.stats && Q.adblock.stats.count) || 0 : 0;
       tab.page.innerHTML =
         '<div class="bhome b2home">' +
-          '<div class="bh-net" id="bh-net"></div>' +
-          '<h2>Web</h2>' +
-          '<p>Type an address or search. ' + (NATIVE
-            ? 'Pages render inside this window with the shell\'s own engine, so a site cannot refuse to load. <b>Read text version</b> gives a clean article view.'
-            : 'Pages open inside this window when the site allows embedding; otherwise use <b>Read text version</b> or <b>' + extLabel() + '</b>.') + '</p>' +
-          '<div class="bh-search">' +
-            '<input type="text" id="bh-q" placeholder="Search the web" autocomplete="off" spellcheck="false">' +
-            '<button class="tb-text primary" id="bh-go" type="button">Search</button>' +
+          (mine.length ? '<h4>Favourites</h4>' + tiles(mine) : '') +
+          '<h4>Suggested</h4>' + tiles(QUICK) +
+          '<h4>Privacy</h4>' +
+          '<div class="bcard">' +
+            '<div class="bcard-row">' + Q.icon('globe') + '<span id="bh-net"></span></div>' +
+            '<div class="bcard-row">' + Q.icon('shield') + '<span>' + (Q.adblock && Q.adblock.enabled()
+              ? '<b>' + ads + '</b> ad' + (ads === 1 ? '' : 's') + ' and trackers blocked'
+              : 'Ad blocking is off') + '</span></div>' +
           '</div>' +
-          '<h4>Favourites</h4>' +
-          '<div class="blinks">' + links + '</div>' + bm +
-          (NATIVE
-            ? '<div class="bnote">This build uses a native page surface instead of an iframe, so <code>X-Frame-Options</code> and <code>frame-ancestors</code> no longer apply. Ad and tracker requests are still filtered.</div>'
-            : '<div class="bnote">Framing is controlled by the site (<code>X-Frame-Options</code>, <code>frame-ancestors</code>). ' +
-              'No browser can override it. This build runs as a web page, so <b>' + extLabel() + '</b> asks the browser this page ' +
-              'runs in for a new tab — it is not the OS showing the page.</div>') +
+          (NATIVE ? '' : '<div class="bnote">Some sites refuse to open inside another page. For those, use <b>Read text version</b> or <b>' +
+            extLabel() + '</b> in the page menu.</div>') +
         '</div>';
       var net = tab.page.querySelector('#bh-net');
       net.textContent = Q.net.statusText() + (Q.net.state.publicIp ? ' · ' + Q.net.state.publicIp : '');
-      var q = tab.page.querySelector('#bh-q');
-      function search() {
-        var v = q.value.trim();
-        if (v) go(tab, v);
-      }
-      tab.page.querySelector('#bh-go').addEventListener('click', search);
-      q.addEventListener('keydown', function (e) { if (e.key === 'Enter') search(); });
       tab.page.querySelectorAll('[data-url]').forEach(function (b) {
         b.addEventListener('click', function () { go(tab, b.dataset.url); });
       });
       tab.title = 'New Tab';
       tab.url = '';
+      tab.loading = false;
       tab.mode = 'home';
       tab.page.classList.add('home');
       status('Ready');
@@ -25459,8 +25547,8 @@ html[data-theme] body.lowpower .launcher,html[data-theme] body.lowpower .cc-scri
       active = tab.id;
       tabs.forEach(function (t) { t.page.classList.toggle('on', t.id === tab.id); });
       renderTabs();
-      urlEl.value = tab.url || '';
       updateButtons();
+      refreshShield();
       if (!tab.page.firstChild) homePage(tab);
       if (tab.url) status(pageStatus(tab));
       else status('Ready');
@@ -25485,14 +25573,34 @@ html[data-theme] body.lowpower .launcher,html[data-theme] body.lowpower .cc-scri
         });
         tabsList.appendChild(b);
       });
+      paintAddress();
+      if (!overEl.hidden) renderOverview();
+    }
+
+    function renderOverview() {
+      var grid = body.querySelector('#bo-grid');
+      grid.innerHTML = '';
+      body.querySelector('#bo-n').textContent = tabs.length + (tabs.length === 1 ? ' Tab' : ' Tabs');
+      tabs.forEach(function (t) {
+        var c = Q.el('div', 'bo-card' + (t.id === active ? ' on' : ''));
+        var host = t.url ? hostOf(t.url) : '';
+        c.innerHTML = '<button class="bo-open" type="button">' + (host ? tileOf(host, host) : '<span class="btile bt-new">' + Q.icon('star') + '</span>') +
+          '<b>' + Q.esc(t.title || 'New Tab') + '</b><small>' + Q.esc(host || 'Start page') + '</small></button>' +
+          '<button class="bo-x" type="button" aria-label="Close tab">' + Q.icon('close') + '</button>';
+        c.querySelector('.bo-open').addEventListener('click', function () { closeSheets(); showTab(t); });
+        c.querySelector('.bo-x').addEventListener('click', function () { closeTab(t.id); });
+        grid.appendChild(c);
+      });
     }
 
     /* Shields toolbar button: the measured per-site count, never a guess */
     function refreshShield() {
-      var b = body.querySelector('#b-shield');
-      if (!b || !Q.adblockShields) return;
-      var t = current();
-      b.textContent = Q.adblockShields.buttonLabel(t && t.url ? hostOf(t.url) : '');
+      if (!Q.adblockShields) return;
+      var t = current(), label = Q.adblockShields.buttonLabel(t && t.url ? hostOf(t.url) : '');
+      var n = (/\d+$/.exec(label) || [''])[0];
+      body.querySelector('#b-shield-n').textContent = n > 99 ? '99+' : n;
+      body.querySelector('#b-shield').setAttribute('aria-label', label);
+      body.querySelector('#b-shield2 span').textContent = n ? 'Shields · ' + n + ' blocked' : 'Shields';
     }
 
     function updateButtons() {
@@ -25502,7 +25610,9 @@ html[data-theme] body.lowpower .launcher,html[data-theme] body.lowpower .cc-scri
       fwdBtn.classList.toggle('disabled', t.hi >= t.hist.length - 1);
       var marked = bookmarks().some(function (b) { return b.url === t.url; });
       starBtn.classList.toggle('on', marked);
-      urlEl.value = t.url || '';
+      starBtn.querySelector('span').textContent = marked ? 'Remove from Favourites' : 'Add to Favourites';
+      if (document.activeElement !== urlEl) urlEl.value = t.url || '';
+      paintAddress();
     }
 
     function newTab(url) {
@@ -25530,7 +25640,7 @@ html[data-theme] body.lowpower .launcher,html[data-theme] body.lowpower .cc-scri
       var t = tabs[i];
       t.page.remove();
       tabs.splice(i, 1);
-      if (!tabs.length) { newTab(); return; }
+      if (!tabs.length) { closeSheets(); newTab(); return; }
       if (active === id) showTab(tabs[Math.max(0, i - 1)]);
       else renderTabs();
     }
@@ -25677,6 +25787,7 @@ html[data-theme] body.lowpower .launcher,html[data-theme] body.lowpower .cc-scri
     /* ---------------- native rendering surface (Android shell) ---------------- */
 
     function overlaysUp() {
+      if (sheetOpen()) return true;
       var ids = ['launcher', 'cc', 'notifPanel', 'lockscreen', 'ctxmenu'];
       for (var i = 0; i < ids.length; i++) {
         var el = document.getElementById(ids[i]);
@@ -25739,11 +25850,10 @@ html[data-theme] body.lowpower .launcher,html[data-theme] body.lowpower .cc-scri
       tab.page.innerHTML =
         '<div class="bnative bn-surface">' +
           '<div class="bn-in">' +
-            '<div class="bn-t">' + (verified ? 'Page surface' : 'Opening in the page surface') + '</div>' +
-            '<div class="bn-s">' + Q.esc(hostOf(url)) + ' ' + (verified
-              ? 'is being drawn inside this window by the OS page engine. The shell reports a visible surface over this exact spot.'
-              : (problem ? Q.esc(problem) + '; ' : '') + 'waiting for the shell to report a visible surface over this window, for up to ' + VERIFY_MS + ' ms.') + '</div>' +
-            '<button class="tb-text bn-restore" type="button">Restore view</button>' +
+            tileOf(hostOf(url), hostOf(url)) +
+            '<div class="bn-t">' + Q.esc(hostOf(url)) + '</div>' +
+            '<div class="bn-s">' + (verified ? 'The page is put away for now.' : problem ? Q.esc(problem) : 'Opening the page…') + '</div>' +
+            '<button class="tb-text bn-restore" type="button">Show page</button>' +
           '</div>' +
         '</div>';
       tab.page.querySelector('.bn-restore').addEventListener('click', function () { restoreView(); });
@@ -25907,7 +26017,8 @@ html[data-theme] body.lowpower .launcher,html[data-theme] body.lowpower .cc-scri
        which silently threw away the native teardown (tick never cleared, the
        surface never hidden) — the reopen bug of 1.6.2. Never re-assign
        win.onClose after this point. */
-    win.onClose = function () { return true; };
+    if (!NATIVE) Q.browserBack = function () { return Q.wm.active === win && closeSheets(); };
+    win.onClose = function () { Q.browserBack = null; return true; };
 
     if (NATIVE) {
       Q.nativeView.on(function (d) {
@@ -25926,6 +26037,8 @@ html[data-theme] body.lowpower .launcher,html[data-theme] body.lowpower .cc-scri
           if (d.title) { t.title = d.title.slice(0, 28); renderTabs(); }
         } else if (d.type === 'progress') {
           t.loading = d.value < 100;
+          t.progress = t.loading ? d.value : 0;
+          paintAddress();
           status(d.value >= 100 ? pageStatus(t) : 'Loading ' + hostOf(t.url) + ' · ' + d.value + '%');
         } else if (d.type === 'blocked') {
           /* §8b widened native event {type:'blocked', rule, url, rtype};
@@ -25951,6 +26064,7 @@ html[data-theme] body.lowpower .launcher,html[data-theme] body.lowpower .cc-scri
 
       Q.browserBack = function () {
         if (Q.wm.active !== win) return false;
+        if (closeSheets()) return true;
         if (!paneShouldShow()) return false;
         var t = current();
         if (!t || t.hi <= 0) return false;
@@ -26093,6 +26207,28 @@ html[data-theme] body.lowpower .launcher,html[data-theme] body.lowpower .cc-scri
 
     body.querySelector('#b-go').addEventListener('click', function () { goActive(urlEl.value); });
     body.querySelector('#b-newtab').addEventListener('click', function () { newTab(); });
+    body.querySelector('#b-menu').addEventListener('click', function () {
+      var t = current(), host = t && t.url ? hostOf(t.url) : '';
+      body.querySelector('#bm-tile').outerHTML = (host ? tileOf(host, host) : '<span class="btile bt-new">' + Q.icon('star') + '</span>').replace('<span ', '<span id="bm-tile" ');
+      body.querySelector('#bm-title').textContent = t ? t.title : '';
+      menuEl.classList.toggle('home', !host);
+      openSheet(menuEl);
+    });
+    body.querySelector('#b-tabs').addEventListener('click', function () { openSheet(overEl); renderOverview(); });
+    body.querySelector('#bo-new').addEventListener('click', function () { closeSheets(); newTab(); });
+    [scrimEl, body.querySelector('#bm-x'), body.querySelector('#bo-done')].forEach(function (b) { b.addEventListener('click', closeSheets); });
+    menuEl.querySelector('.bm-list').addEventListener('click', function (e) { if (e.target.closest('.bm-row')) closeSheets(); }, true);
+    body.querySelector('#b-cancel').addEventListener('click', function () { urlEl.blur(); });
+    /* Keep the focus until the click is done, or Cancel moves away first. */
+    body.querySelector('#b-cancel').addEventListener('mousedown', function (e) { e.preventDefault(); });
+    urlEl.addEventListener('focus', function () {
+      addrEl.parentNode.classList.add('edit');
+      setTimeout(function () { if (document.activeElement === urlEl) urlEl.select(); }, 0);
+    });
+    urlEl.addEventListener('blur', function () {
+      addrEl.parentNode.classList.remove('edit');
+      updateButtons();
+    });
     body.querySelector('#b-back').addEventListener('click', back);
     body.querySelector('#b-fwd').addEventListener('click', fwd);
     body.querySelector('#b-reload').addEventListener('click', function () {
@@ -26105,12 +26241,13 @@ html[data-theme] body.lowpower .launcher,html[data-theme] body.lowpower .cc-scri
       }
       var u = t.url; t.hi--; go(t, u);
     });
-    body.querySelector('#b-shield').addEventListener('click', function () {
+    [body.querySelector('#b-shield'), body.querySelector('#b-shield2')].forEach(function (b) { b.addEventListener('click', shields); });
+    function shields() {
       var t = current();
       if (!t || !t.url) { Q.toast('Open a page first'); return; }
       if (Q.adblockShields) Q.adblockShields.open(hostOf(t.url));
       else Q.toast('Shields panel is not loaded in this build');
-    });
+    }
     body.querySelector('#b-ext').addEventListener('click', function () {
       var t = current();
       if (!t || !t.url) { Q.toast('Enter an address first'); return; }
@@ -26129,7 +26266,6 @@ html[data-theme] body.lowpower .launcher,html[data-theme] body.lowpower .cc-scri
       else { list.unshift({ url: t.url, title: t.title || hostOf(t.url) }); Q.toast('Bookmarked ' + hostOf(t.url), 'ok'); }
       saveBookmarks(list);
       updateButtons();
-      if (!t.url) homePage(t);
     });
     body.querySelector('#b-reader').addEventListener('click', function () {
       var t = current();
@@ -26145,7 +26281,8 @@ html[data-theme] body.lowpower .launcher,html[data-theme] body.lowpower .cc-scri
       readerPage(t, t.url);
     });
     urlEl.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter') goActive(urlEl.value);
+      if (e.key === 'Enter' && urlEl.value.trim()) { var v = urlEl.value; goActive(v); urlEl.blur(); }
+      if (e.key === 'Escape') urlEl.blur();
     });
 
     newTab();
