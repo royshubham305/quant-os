@@ -41,6 +41,12 @@ The J2ME games are Snake, Brick, Tetris, Invaders, Pong, and Device Info.
 
 From the 1.9.7 APK on a real phone, with Tor off, so you can see what the system does with no internet.
 
+These were taken before the iOS look, so the home screen, dock and title bars are different now. The Tor behaviour they show is the same.
+
+## Look
+
+The shell follows iOS. On a phone there are paged home screens, a four-app dock, a home bar and grouped lists. Tap the home bar, swipe up on it, or tap Home to leave an app running and go home. The X in the title bar closes it, and so does Android Back. Pick Light, Dark or Terminal under Settings, Appearance.
+
 | | |
 | --- | --- |
 | ![Boot](docs/screenshots/boot.png)<br>Boot. A dark screen with a progress bar, then the desktop | ![Desktop, Tor off](docs/screenshots/desktop-tor-off.png)<br>Desktop with Tor off. OFFLINE, Tor is off, internet off |
@@ -58,9 +64,11 @@ From the 1.9.7 APK on a real phone, with Tor off, so you can see what the system
 
 This is the part that matters most, so here it is plainly.
 
-- While Tor is off or still starting, every http and https page and subresource is blocked, in the shell and in both browsers. You see a Tor is not running page instead of the site.
+- While Tor is off or still starting, every http and https page and subresource is blocked, in the shell and in both browsers. You see a Tor is not running page instead of the site. Pages open only after Tor has finished starting and Android confirms the proxy is in place.
 - Network tools refuse too. Test, DNS lookup, Ping, Speed test, curl and wget, Weather, Maps, the reader, and the agent network tools all answer with one message, internet is off while Tor is off.
-- If Tor stops, the proxy is cleared. If Tor dies, pages fail. They do not quietly use your direct connection.
+- While Tor is not up, the WebView proxy points at a dead end. It is never cleared, so WebSockets and service workers cannot fall back to your direct connection. If Tor stops or dies, open pages are closed, and they reopen when Tor is back.
+- Web links never open in the phone's own browser, because that would skip Tor.
+- Only the Quant OS notification can switch Tor from outside. Other apps cannot turn it off.
 - Downloads are always paused, because Android DownloadManager cannot use the proxy.
 - There are no GeoIP files in the app, so the identity card shows no exit country.
 - The Network and Identity apps show a virtual egress address for your identity. It is made from the identity seed, it changes when you rotate or burn the identity, and it is labelled as a placeholder.
@@ -147,7 +155,8 @@ app/src/main/java/dev/quant/os/BrowserActivity.java Full in app browser, quant-b
 app/src/main/java/dev/quant/os/AdBlock.java         Static host blocklist
 app/src/main/java/dev/quant/os/Handoff.java         quant-open and quant-browse URL parsing
 app/src/main/java/dev/quant/os/TorEngine.java       Runs libtor, control port, exit probe
-app/src/main/java/dev/quant/os/WebViewProxy.java    Points every WebView at the Tor SOCKS port
+app/src/main/java/dev/quant/os/TorGate.java         Decides when pages may use the network
+app/src/main/java/dev/quant/os/WebViewProxy.java    Points every WebView at Tor, or at a dead end
 app/src/main/java/dev/quant/os/TorNotification.java Shade notification that switches Tor
 app/src/main/java/org/torproject/jni/TorService.java JNI holder for libtor, fixed package name
 app/src/main/jniLibs/                               libtor.so, arm64-v8a and x86_64
@@ -155,6 +164,7 @@ app/src/main/assets/quant-os.html                   The system bundle
 app/src/main/assets/harden.js                       Page hardening at document start
 app/src/main/res/                                   Launcher icons, theme, boot colour, app name
 app/src/test/java/dev/quant/os/AdBlockTest.java     Unit test for the blocklist
+app/src/test/java/dev/quant/os/TorGateTest.java     Unit test for the Tor gate
 docs/BUILD-VERIFICATION.md                          What was actually built and checked
 docs/screenshots/                                   README screenshots
 ```
@@ -162,7 +172,7 @@ docs/screenshots/                                   README screenshots
 ## How it works, in detail
 
 - The page is served from `https://appassets.androidplatform.net` by a client that reads `assets/` directly. So localStorage, secure context APIs, and service workers behave as they do on the web, with no network connection.
-- `assets/quant-os.html` at 1.9.7 has md5 `f8b225515e87ad9d90d98d3a950dd7e3`. Since 1.9.1 this file is the APK build, not a byte copy of the web edition. The APK replaces the `__QZ_TOKEN__` marker with a random token on every launch. Put the same file on a web server and the bridge stays dormant.
+- `assets/quant-os.html` has md5 `ba41c7ad82adc022bb1344a1e0d18fff`. Since 1.9.1 this file is the APK build, not a byte copy of the web edition. The APK replaces the `__QZ_TOKEN__` marker with a random token on every launch. Put the same file on a web server and the bridge stays dormant.
 - Native bridge. The page calls `window.QuantNative`, which forwards to the Java object `__QzNative` with the launch token as the first argument. Every Java method checks the token. A third party iframe can reach the object but not the token, so its calls are ignored.
 - Files. The Save and Download buttons write to the public Downloads folder through MediaStore on Android 10 and above. Below Android 10 they write to the app own external Downloads folder, which needs no storage permission.
 - `BrowserActivity` and `AdBlock` were rebuilt from the 1.3.1 APK bytecode, because those two source files were not in the surviving source snapshot. Their behaviour matches the shipped app, toolbar, ad block interception, downloads, file and camera hand offs, and immersive mode. Decompiler artifacts were corrected, and the blocklist was checked host by host against the original 139 entries.

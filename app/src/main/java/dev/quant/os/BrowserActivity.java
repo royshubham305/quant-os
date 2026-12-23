@@ -63,7 +63,26 @@ public class BrowserActivity extends Activity {
     private WebView web;
     private EditText urlBar;
     private ProgressBar progress;
+    private String held = "";          /* address waiting for Tor */
     private ValueCallback<Uri[]> pendingFiles;
+    private final TorEngine.GateListener torGate = new TorEngine.GateListener() {
+        @Override
+        public void onTorGate(boolean open) {
+            if (web == null) return;
+            if (open) {
+                String url = held;
+                held = "";
+                if (!url.isEmpty()) submit(url);
+                return;
+            }
+            /* Tor went away: close the live page, keep its address. */
+            String url = web.getUrl();
+            if (url == null || !url.startsWith("http")) return;
+            held = url;
+            web.stopLoading();
+            TorEngine.showHeldOff(web);
+        }
+    };
     private PermissionRequest pendingCamera;
     private View fullView;
     private WebChromeClient.CustomViewCallback fullCallback;
@@ -84,6 +103,10 @@ public class BrowserActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        /* Android can restore this activity in a fresh process without
+           MainActivity, so the gate and the hardening cannot rely on it. */
+        TorEngine.guard();
+        MainActivity.Identity.loadHarden(this);
 
         getWindow().setBackgroundDrawableResource(R.color.boot_bg);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
@@ -215,6 +238,7 @@ public class BrowserActivity extends Activity {
                     return true;
                 }
                 if (!TorEngine.routed()) {
+                    held = url.toString();
                     TorEngine.showHeldOff(web);
                     return true;
                 }
@@ -360,6 +384,7 @@ public class BrowserActivity extends Activity {
 
         String url = getIntent() != null ? getIntent().getStringExtra("url") : null;
         if (url == null || url.isEmpty()) url = "https://example.com";
+        TorEngine.addGateListener(torGate);
         submit(url);
     }
 
@@ -382,9 +407,11 @@ public class BrowserActivity extends Activity {
         if (url == null || url.isEmpty()) return;
         urlBar.setText(url);
         if (!TorEngine.routed()) {
+            held = url;
             TorEngine.showHeldOff(web);
             return;
         }
+        held = "";
         if (AdBlock.blocked(Uri.parse(url).getHost())) {
             blockedPage(url);
             return;
@@ -555,6 +582,7 @@ public class BrowserActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        TorEngine.removeGateListener(torGate);
         if (pendingFiles != null) {
             pendingFiles.onReceiveValue(null);
             pendingFiles = null;

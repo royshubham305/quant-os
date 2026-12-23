@@ -52,6 +52,7 @@ class NativeSurface extends FrameLayout {
     private final Listener listener;
     private final float density;
     private volatile String loaded = "";
+    private String held = "";          /* address waiting for Tor */
     private volatile boolean shown;
     private volatile int px, py;
     private volatile int pw = 1, ph = 1;
@@ -185,6 +186,7 @@ class NativeSurface extends FrameLayout {
                     if (!TorEngine.routed()) {
                         loaded = u.toString();
                         renderer = "ok";
+                        held = loaded;
                         TorEngine.showHeldOff(v);
                         return true;
                     }
@@ -372,13 +374,30 @@ class NativeSurface extends FrameLayout {
         renderer = "ok";
         if (!TorEngine.routed()) {
             /* No request may leave on the normal connection while Tor is off. */
+            held = url;
             TorEngine.showHeldOff(web);
             return;
         }
+        held = "";
         /* Per-site (or profile) user agent, chosen by the JS identity layer,
            must be on the settings before the request goes out. */
         MainActivity.Identity.applyNavigation(web.getSettings(), url, mobile);
         web.loadUrl(url);
+    }
+
+    /** Tor went away: close the live page. Tor came back: reopen it. */
+    void onTorGate(boolean open) {
+        if (open) {
+            String url = held;
+            held = "";
+            if (url.isEmpty()) return;
+            if (shown) load(url);
+            else loaded = "";          /* show() loads it when it is next needed */
+        } else if (loaded.startsWith("http")) {
+            held = loaded;
+            web.stopLoading();
+            TorEngine.showHeldOff(web);
+        }
     }
 
     void reload() {
@@ -400,6 +419,7 @@ class NativeSurface extends FrameLayout {
     void reset() {
         hide();
         loaded = "";
+        held = "";
         web.loadUrl("about:blank");
         web.clearHistory();
     }

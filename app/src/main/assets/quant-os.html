@@ -701,7 +701,7 @@ code{
 }
 
 /* ---------- halted ---------- */
-.off{
+.off:not(.sb-btn):not(.ag-cap):not(.qzb-shield-badge){
   position:fixed;inset:0;z-index:9500;background:#030607;display:grid;place-items:center;
   text-align:center;padding:24px;
 }
@@ -2751,6 +2751,359 @@ html[data-theme="paper"] .lock-bg{
   html[data-theme="paper"] .launcher-foot{padding:12px 4px calc(16px + env(safe-area-inset-bottom,0px))}
 }
 
+
+/* =========================================================
+   iOS skin
+   Last in the cascade on purpose. `html[data-theme]` matches the
+   specificity of the per-theme rules above. Colours come from the
+   theme variables; geometry follows iOS: 44px bars, 17px body text,
+   grouped lists, a four-slot dock and a home indicator.
+   ========================================================= */
+html[data-theme]{
+  --ios-bg:#000;--ios-card:#1c1c1e;--ios-fill:rgba(118,118,128,.24);--ios-fill-2:rgba(118,118,128,.36);
+  --ios-sep:rgba(84,84,88,.6);--ios-bar:rgba(22,22,24,.82);--ios-glass:rgba(44,44,48,.62);
+  --ios-green:#30d158;--ios-knob:#fff;--on-accent:#fff;--ios-seg:#636366;
+}
+html[data-theme="midnight"]{--panel:#000;--panel-2:#1c1c1e;--panel-3:#2c2c2e;--line:rgba(84,84,88,.5);--line-2:rgba(84,84,88,.8);--text:#fff;--muted:#aeaeb2;--dim:#8e8e93}
+html[data-theme="paper"]{
+  --bg:#f2f2f7;--panel:#f2f2f7;--panel-2:#fff;--panel-3:#e5e5ea;--line:rgba(60,60,67,.16);--line-2:rgba(60,60,67,.3);
+  --text:#000;--muted:#48484a;--dim:#6c6c70;--label:#fff;--accent:#007aff;--accent-2:#5856d6;--accent-soft:rgba(0,122,255,.13);--danger:#ff3b30;
+  --ios-bg:#f2f2f7;--ios-card:#fff;--ios-fill:rgba(118,118,128,.13);--ios-fill-2:rgba(118,118,128,.22);
+  --ios-sep:rgba(60,60,67,.2);--ios-bar:rgba(249,249,251,.86);--ios-glass:rgba(250,250,252,.66);--ios-green:#34c759;--ios-seg:#fff;
+}
+html[data-theme="terminal"]{--ios-bg:#030805;--ios-card:#07130c;--ios-fill:rgba(77,255,158,.1);--ios-fill-2:rgba(77,255,158,.2);--ios-sep:#123021;--ios-bar:rgba(5,13,8,.86);--ios-green:#4dff9e;--ios-knob:#04120a;--on-accent:#04120a;--ios-seg:#1c4a31}
+body{font-size:16px;letter-spacing:-.012em}
+::selection{color:var(--on-accent)}
+
+/* ---- wallpaper ---- */
+html[data-theme="midnight"] body:not(.wp-grid):not(.wp-plain) #wallpaper{background:
+  radial-gradient(70% 46% at 88% 12%,#ff7a59 0,transparent 70%),
+  radial-gradient(80% 50% at 10% 34%,#7b3ff2 0,transparent 72%),
+  radial-gradient(90% 52% at 82% 66%,#1c6dff 0,transparent 72%),
+  radial-gradient(90% 46% at 16% 98%,#0fb5ae 0,transparent 70%),#120a2e}
+html[data-theme="paper"] body:not(.wp-grid):not(.wp-plain) #wallpaper{background:
+  radial-gradient(70% 46% at 88% 10%,#ffb199 0,transparent 70%),
+  radial-gradient(80% 50% at 8% 34%,#a98bff 0,transparent 72%),
+  radial-gradient(90% 52% at 84% 66%,#5aa8ff 0,transparent 72%),
+  radial-gradient(90% 46% at 16% 98%,#4fd6c4 0,transparent 70%),#8fa7f0}
+html[data-theme="paper"] #wallpaper::before,html[data-theme="paper"] #wallpaper::after{content:none}
+
+/* ---- status bar ---- */
+html[data-theme] #statusbar{background:none;border:0;backdrop-filter:none;-webkit-backdrop-filter:none;color:#fff;text-shadow:none}
+html[data-theme="paper"] body.app-mode #statusbar{color:#000}
+html[data-theme] .sb-net-label{display:block;font-family:var(--sans);font-size:11px;font-weight:600;letter-spacing:0;opacity:1;max-width:80px;text-transform:capitalize}
+
+/* ---- app icons ---- */
+.app-art{display:block;width:100%;height:100%}
+html[data-theme] .has-art .di-ico,html[data-theme] .has-art .at-ico,html[data-theme] .dock-app.has-art{
+  background:none;border:0;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+html[data-theme] .dock-app.has-art{overflow:visible;box-shadow:none}
+html[data-theme] .dock-app.has-art .app-art{border-radius:inherit}
+html[data-theme] .dicon span{color:#fff;font-weight:500;text-shadow:0 1px 3px rgba(0,0,0,.35)}
+html[data-theme] .dicon[data-folder] .di-ico{background:rgba(255,255,255,.28);border:0;color:#fff;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+
+/* ---- home widgets ---- */
+html[data-theme] .hw-card{border:0;border-radius:22px;background:var(--ios-glass);color:var(--text);
+  backdrop-filter:blur(30px) saturate(1.8);-webkit-backdrop-filter:blur(30px) saturate(1.8);box-shadow:none}
+html[data-theme] .hw-time{font-weight:600;letter-spacing:-.03em}
+html[data-theme] .hw-date,html[data-theme] .hw-sub,html[data-theme] .hw-title{color:var(--muted)}
+html[data-theme] .hw-title{font-size:12px;letter-spacing:0;text-transform:none}
+html[data-theme] .hw-net{font-family:var(--sans);font-size:11px;color:var(--muted)}
+html[data-theme] .hw-bar{background:var(--ios-fill-2)}
+html[data-theme] .hw-bar i{background:var(--accent)}
+html[data-theme] .home-search{border:0;color:#fff;background:rgba(255,255,255,.2);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)}
+.home-page{display:contents}
+.home-dots{display:none}
+
+/* ---- dock ---- */
+html[data-theme] #taskbar{border:0;border-radius:30px;background:rgba(255,255,255,.22);
+  backdrop-filter:blur(34px) saturate(1.8);-webkit-backdrop-filter:blur(34px) saturate(1.8);box-shadow:none}
+html[data-theme] .dock-launcher{background:rgba(255,255,255,.22);border:0;color:#fff;box-shadow:none}
+html[data-theme] .dock-launcher[aria-expanded="true"]{background:#fff;color:#007aff}
+html[data-theme] .dock-app::after{background:#fff}
+
+/* ---- windows ---- */
+html[data-theme] .win{background:var(--ios-bg);backdrop-filter:none;-webkit-backdrop-filter:none;border-color:var(--ios-sep)}
+html[data-theme] .win.focus{border-color:var(--ios-sep)}
+html[data-theme] .win-bar{height:44px;background:var(--ios-bar);border-bottom:.5px solid var(--ios-sep)}
+html[data-theme] .win-title{font-size:17px;font-weight:600;letter-spacing:-.02em;color:var(--text)}
+html[data-theme] .wbtn{border-radius:50%;background:var(--ios-fill);color:var(--dim)}
+html[data-theme] .win-ctrls{gap:6px;right:10px}
+html[data-theme] .wbtn:hover{background:var(--ios-fill-2);color:var(--text)}
+html[data-theme] .wbtn.close:hover{background:var(--danger);color:#fff}
+@keyframes ios-open{from{opacity:0;transform:scale(.86);border-radius:44px}to{opacity:1;transform:none}}
+.win{animation:ios-open .32s cubic-bezier(.32,.72,0,1)}
+
+/* ---- grouped lists ---- */
+.page h3{font-family:var(--sans);font-size:13px;letter-spacing:0;font-weight:400;color:var(--dim);margin:26px 16px 7px}
+html[data-theme] .card{background:var(--ios-card);border:0;border-radius:12px}
+html[data-theme] .row{position:relative;min-height:44px;padding:10px 16px;border-bottom:0}
+html[data-theme] .row:not(:last-child)::after{content:"";position:absolute;left:16px;right:0;bottom:0;height:.5px;background:var(--ios-sep)}
+.row .r-title{font-size:16px;letter-spacing:-.02em}
+.row .r-sub{font-size:13px}
+.kv{font-size:15px;padding:8px 0;border-bottom:.5px solid var(--ios-sep)}
+.kv span:last-child{font-family:var(--sans);color:var(--dim)}
+.kv span:first-child{color:var(--text)}
+.note{font-size:13px;border:0;padding:8px 16px;background:none}
+.usagebar{background:var(--ios-fill)}
+
+/* ---- controls ---- */
+html[data-theme] .tb-text{height:34px;padding:0 14px;border:0;border-radius:17px;background:var(--ios-fill);color:var(--accent);font-size:15px;font-weight:500}
+html[data-theme] .tb-text:hover{background:var(--ios-fill-2)}
+html[data-theme] .tb-text:active,html[data-theme] .tb-icon:active{opacity:.5}
+html[data-theme] .tb-text.primary{background:var(--accent);color:var(--on-accent);font-weight:600}
+html[data-theme] .tb-text.danger,html[data-theme] .danger-zone .tb-text{color:var(--danger)}
+html[data-theme] .row .tb-text{max-width:46vw;overflow:hidden;white-space:nowrap;font-family:var(--sans)}
+html[data-theme] .tb-icon{border:0;color:var(--accent);border-radius:50%}
+html[data-theme] .tb-icon .ico{width:19px;height:19px}
+html[data-theme] .toolbar{background:var(--ios-bar);border-bottom:.5px solid var(--ios-sep)}
+html[data-theme] .seg{gap:0;flex-wrap:nowrap;padding:2px;border-radius:9px;background:var(--ios-fill)}
+html[data-theme] .seg button{border:0;border-radius:7px;background:none;color:var(--text);font-size:13px;font-weight:500;padding:6px 11px;white-space:nowrap}
+html[data-theme] .seg button.on{background:var(--ios-seg);color:var(--text);font-weight:600;box-shadow:0 2px 6px rgba(0,0,0,.14)}
+html[data-theme] .switch{width:51px;height:31px;border-radius:16px;background:var(--ios-fill-2)}
+html[data-theme] .switch::after{top:2px;left:2px;width:27px;height:27px;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.22)}
+html[data-theme] .switch.on{background:var(--ios-green)}
+html[data-theme] .switch.on::after{transform:translateX(20px);background:var(--ios-knob)}
+
+/* ---- alerts, menus, toasts ---- */
+html[data-theme] .modal-wrap{background:rgba(0,0,0,.36);backdrop-filter:none;-webkit-backdrop-filter:none}
+html[data-theme] .modal{width:min(320px,100%);border:0;border-radius:20px;padding:20px;background:var(--panel-3)}
+html[data-theme="paper"] .modal{background:#fff}
+html[data-theme] .modal-title{font-size:17px;font-weight:600;text-transform:none;color:var(--text);text-align:center;margin-bottom:8px}
+html[data-theme] .modal-text{font-size:14px;color:var(--text)}
+html[data-theme] .modal-label{font-size:13px}
+html[data-theme] .modal-input{height:40px;border:0;border-radius:10px;background:var(--ios-fill);font-family:var(--sans);font-size:16px}
+html[data-theme] .modal-actions{gap:8px;margin-top:18px}
+html[data-theme] .modal-actions .tb-text{flex:1;height:44px;border-radius:12px;justify-content:center;font-size:16px}
+html[data-theme] .ctx{border:0;border-radius:14px;background:var(--ios-glass);backdrop-filter:blur(40px) saturate(1.8);-webkit-backdrop-filter:blur(40px) saturate(1.8)}
+html[data-theme] .toast,html[data-theme] .notif-banner{border:0;border-radius:20px;background:var(--ios-glass);color:var(--text);
+  backdrop-filter:blur(40px) saturate(1.8);-webkit-backdrop-filter:blur(40px) saturate(1.8)}
+
+/* ---- control centre, notifications ---- */
+html[data-theme] .cc-scrim,html[data-theme] .np-scrim{background:rgba(0,0,0,.28);backdrop-filter:blur(26px) saturate(1.4);-webkit-backdrop-filter:blur(26px) saturate(1.4)}
+html[data-theme] .cc-panel,html[data-theme] .np-panel{background:none;border:0;box-shadow:none;backdrop-filter:none;color:#fff}
+html[data-theme] .cc-panel .cc-head,html[data-theme] .np-panel .np-head small,html[data-theme] .np-panel .np-net,html[data-theme] .cc-panel .cc-foot{color:rgba(255,255,255,.75)}
+html[data-theme] .cc-net,html[data-theme] .cc-tile,html[data-theme] .cc-slider,html[data-theme] .notif-row{
+  border:0;border-radius:22px;background:rgba(60,60,66,.55);color:#fff}
+html[data-theme] .cc-tile{min-height:84px;padding:12px}
+html[data-theme] .cc-tile.on{background:rgba(255,255,255,.92);color:#000}
+html[data-theme] .cc-tile .ct-ico{width:30px;height:30px;background:rgba(255,255,255,.18)}
+html[data-theme] .cc-tile.on .ct-ico{background:#007aff;color:#fff}
+html[data-theme] .cc-tile b{font-size:12.5px}
+html[data-theme] .cc-tile small{font-size:11px;color:rgba(255,255,255,.7)}
+html[data-theme] .cc-tile.on small{color:rgba(0,0,0,.6)}
+html[data-theme] .cc-net span:last-child,html[data-theme] .notif-row .nb-main span,html[data-theme] .cc-slider label{color:rgba(255,255,255,.75);font-family:var(--sans);font-size:12px}
+html[data-theme] .notif-row .nb-main b{font-size:15px}
+html[data-theme] .cc-actions .tb-text{font-size:13px;background:rgba(60,60,66,.55);color:#fff}
+.lock-clock{font-weight:600}
+.lock-date{font-size:19px;font-weight:500}
+.lock-unlock{border:0;font-size:15px}
+.lp-grid button{border:0;font-weight:400;font-size:30px}
+
+/* ---- app library ---- */
+html[data-theme] .launcher{background:rgba(20,20,30,.42);backdrop-filter:blur(40px) saturate(1.7);-webkit-backdrop-filter:blur(40px) saturate(1.7)}
+html[data-theme] .launcher-head{display:none}
+html[data-theme] .launcher-search{height:40px;border:0;border-radius:12px;background:rgba(255,255,255,.2);color:#fff;box-shadow:none}
+html[data-theme] .launcher-search input{font-size:17px;color:#fff}
+html[data-theme] .launcher-search input::placeholder{color:rgba(255,255,255,.75)}
+html[data-theme] .app-tile span{color:#fff;font-weight:500;text-shadow:none}
+html[data-theme] .app-tile .at-sub{color:rgba(255,255,255,.7)}
+@media (max-width:760px){html[data-theme] .app-grid{grid-template-columns:repeat(4,1fr);gap:20px 0;width:100%;max-width:none;padding:0 0 18px;margin:0}}
+html[data-theme] .launcher-foot{border:0;font-size:13px;color:rgba(255,255,255,.75)}
+html[data-theme] .ghost-btn{border:0;border-radius:17px;padding:8px 16px;font-size:14px;background:rgba(255,255,255,.2);color:#fff}
+
+/* ---- calculator ---- */
+html[data-theme] .calc{background:var(--ios-bg);padding:12px 14px 18px;justify-content:flex-end}
+html[data-theme] .calc-disp{flex:1;min-height:80px;background:none;border:0;padding:0 10px}
+html[data-theme] .calc-expr{font-family:var(--sans);font-size:20px;min-height:28px}
+html[data-theme] .calc-val{font-family:var(--sans);font-size:clamp(44px,18vw,76px);font-weight:300;letter-spacing:-.04em}
+html[data-theme] .calc-grid{flex:0 1 auto;gap:12px;grid-auto-rows:auto;width:100%;max-width:400px;margin:0 auto}
+html[data-theme] .calc-grid button{border:0;border-radius:999px;aspect-ratio:1;min-height:0;max-height:88px;width:100%;
+  font-family:var(--sans);font-size:32px;font-weight:400;background:var(--panel-3);color:var(--text)}
+html[data-theme] .calc-grid button:active{filter:brightness(1.35)}
+html[data-theme] .calc-grid .fn{background:#a5a5a5;color:#000;font-size:24px;font-weight:500}
+html[data-theme] .calc-grid .op,html[data-theme] .calc-grid .eq{background:#ff9f0a;color:#fff;font-weight:500}
+@media (max-height:640px){html[data-theme] .calc-grid button{aspect-ratio:auto;height:44px;font-size:22px}}
+
+/* ---- files, notes, clock, web ---- */
+html[data-theme] .files-side,html[data-theme] .notes-side{background:var(--ios-bg);border-color:var(--ios-sep)}
+html[data-theme] .side-title,html[data-theme] .notes-side-head{font-family:var(--sans);font-size:13px;letter-spacing:0;text-transform:none}
+html[data-theme] .side-item{font-size:15px;border-radius:9px}
+html[data-theme] .files-bar{border:0}
+html[data-theme] .files-path{border:0;border-radius:10px;background:var(--ios-fill);font-family:var(--sans);font-size:14px;padding:8px 12px}
+html[data-theme] .fitem{border:0;color:var(--text)}
+html[data-theme] .fitem .fi-ico{width:60px;height:52px}
+html[data-theme] .fitem .fi-ico .ico{width:46px;height:46px;stroke-width:1.1}
+html[data-theme] .fitem.dir .fi-ico .ico{fill:var(--accent);fill-opacity:.35}
+html[data-theme] .fitem span{font-size:13px}
+html[data-theme] .fitem small,html[data-theme] .files-status,html[data-theme] .notes-foot,html[data-theme] .note-item small{font-family:var(--sans);font-size:12px;color:var(--dim)}
+html[data-theme] .note-item{border-radius:10px;padding:10px 12px}
+html[data-theme] .note-item.on{background:rgba(255,204,0,.28)}
+html[data-theme] .note-item b{font-size:16px}
+html[data-theme] .notes-app .tb-icon{color:#e0a800}
+html[data-theme] .notes-title{font-size:24px;font-weight:700}
+html[data-theme] .notes-body{font-size:17px;line-height:1.5}
+html[data-theme] .clock-app .clock-tabs{gap:0;padding:2px;border-radius:9px;background:var(--ios-fill)}
+html[data-theme] .clock-tabs button{border:0;background:none;color:var(--text);font-size:13px;font-weight:500;border-radius:7px;padding:7px 2px}
+html[data-theme] .clock-tabs button.on{background:var(--ios-seg);color:var(--text);font-weight:600}
+html[data-theme] .cf-time{font-family:var(--sans);font-size:clamp(60px,21vw,92px);font-weight:200;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+html[data-theme] .cf-zone{font-family:var(--sans);font-size:13px}
+html[data-theme] .cf-date{font-size:17px}
+html[data-theme] .btabs,html[data-theme] .bnav,html[data-theme] .bchrome{background:var(--ios-bar);border-color:var(--ios-sep)}
+html[data-theme] .btab{height:30px;font-size:13px;border:0;border-radius:9px;margin-bottom:5px}
+html[data-theme] .btab.on{background:var(--ios-fill)}
+html[data-theme] .bnav .burl{height:38px;border:0;border-radius:12px;background:var(--ios-fill);font-family:var(--sans);font-size:16px;text-align:center;min-width:0}
+html[data-theme] .bnav .burl:focus{text-align:left}
+html[data-theme] .bchrome{font-size:12px;padding:6px 12px}
+html[data-theme] .bmode button{font-size:12px;padding:6px 9px}
+html[data-theme] .bh-search input{height:44px;border:0;border-radius:12px;background:var(--ios-fill);font-size:16px}
+html[data-theme] .bh-search .tb-text{height:44px;border-radius:12px}
+html[data-theme] .bh-net,html[data-theme] .blink small{font-family:var(--sans);font-size:12px;letter-spacing:0}
+html[data-theme] .bhome h4{font-size:20px;font-weight:700;letter-spacing:-.02em;text-transform:none;color:var(--text)}
+html[data-theme] .blink{border:0;border-radius:14px;background:var(--ios-card);font-size:15px;padding:13px 14px}
+
+/* ---- identity ---- */
+html[data-theme] .id-root .id-hero{background:var(--ios-card);border:0;border-radius:12px;padding:14px 16px}
+html[data-theme] .id-root .id-hero-title{font-size:20px}
+html[data-theme] .id-root .id-hero-sub,html[data-theme] .id-root .id-honest{font-size:13px}
+html[data-theme] .id-root .id-honest{padding:0 16px}
+html[data-theme] .id-root .id-identity{padding:2px 16px}
+html[data-theme] .id-root .id-field{padding:9px 0;border-bottom:.5px solid var(--ios-sep)}
+html[data-theme] .id-root .id-field label{font-size:13px;letter-spacing:0;text-transform:none;margin-bottom:1px}
+html[data-theme] .id-root .id-field input,html[data-theme] .id-root .id-field textarea{border:0;background:none;padding:2px 0;border-radius:0;font-family:var(--sans);font-size:16px}
+html[data-theme] .id-root .id-field input:focus,html[data-theme] .id-root .id-field textarea:focus{color:var(--accent)}
+
+/* ---- agent, network, calendar, media, MIDlets ---- */
+html[data-theme] .ag-agent .ag-head{flex-shrink:0;background:none}
+html[data-theme] .ag-agent .ag-compose{flex-shrink:0}
+html[data-theme] .ag-agent .ag-scroll{min-height:0}
+html[data-theme] .ag-sub,html[data-theme] .ag-hint,html[data-theme] .ag-status{font-family:var(--sans);font-size:12px;letter-spacing:0}
+html[data-theme] .ag-chip{border:0;border-radius:18px;min-height:38px;background:var(--ios-card);color:var(--text);font-size:15px;padding:9px 16px}
+html[data-theme] #ag-task,html[data-theme] .ag-task{border:0;border-radius:18px;background:var(--ios-fill);font-size:16px;min-height:40px;padding:9px 16px}
+html[data-theme] .ag-scroll h3,html[data-theme] .ag-panel h3{font-family:var(--sans);font-size:13px;font-weight:400;letter-spacing:0;text-transform:none;color:var(--dim)}
+html[data-theme] .ag-panel{border:0;border-radius:12px;background:var(--ios-card);padding:12px 16px}
+html[data-theme] .card>.kv{padding:11px 16px}
+html[data-theme] .card>.net-actions{padding:10px 16px 12px;margin:0;border:0}
+html[data-theme] .cal-title{font-size:20px;font-weight:700}
+html[data-theme] .cal-grid{gap:4px 0;justify-items:center}
+html[data-theme] .cd{width:42px;height:42px;border:0;border-radius:50%;background:none;font-size:18px}
+html[data-theme] .cd.sel{background:var(--accent);color:var(--on-accent)}
+html[data-theme] .cal-day-head{font-size:15px}
+html[data-theme] .cal-event{border-radius:12px;background:var(--ios-card);font-size:15px;padding:11px 14px}
+html[data-theme] .empty{grid-column:1/-1}
+html[data-theme] .empty-sub{font-size:14px}
+html[data-theme] .empty-actions{flex-wrap:wrap}
+html[data-theme] .tb-text{white-space:nowrap;flex-shrink:0}
+html[data-theme] .mu-list,html[data-theme] .mu-now{border:0;border-radius:14px;background:var(--ios-card)}
+html[data-theme] .mu-list>.empty{height:100%;align-content:center;gap:8px}
+html[data-theme] .mu-head b{font-size:20px}
+html[data-theme] .mu-head small,html[data-theme] .mu-foot,html[data-theme] .mu-meta small{font-size:12px}
+html[data-theme] .mu-row{font-size:16px;padding:12px 14px}
+html[data-theme] .mu-meta b{font-size:15px}
+html[data-theme] .mcard{border:0;border-radius:14px;background:var(--ios-card);padding:14px 16px}
+html[data-theme] .mcard-name{font-size:17px}
+html[data-theme] .mcard-meta,html[data-theme] .mcard-desc{font-family:var(--sans);font-size:13px}
+html[data-theme] .lock-device,html[data-theme] .lock-foot,html[data-theme] .cc-foot{font-family:var(--sans);font-size:12px}
+
+html[data-theme] .photos-bar{font-size:20px;font-weight:700}
+html[data-theme] .photos-bar>div{display:flex;gap:8px}
+
+/* ---- phone ---- */
+@media (max-width:760px){
+  html[data-theme]{--sb:calc(48px + env(safe-area-inset-top,0px));--dock-h:86px;--tb:104px;--home:24px}
+  html[data-theme] #statusbar{padding:env(safe-area-inset-top,0px) 22px 0 30px}
+  .cf-menu{display:none}
+  html[data-theme] #clock{order:0;margin:0;font-size:17px;font-weight:600;pointer-events:auto}
+  html[data-theme] .sb-right{gap:5px}
+  html[data-theme] .sb-power,html[data-theme] .sb-ver,html[data-theme] .sb-net-label{display:none}
+  html[data-theme] .sb-btn{width:26px;height:30px}
+  html[data-theme] .sb-ico{width:20px;height:20px;stroke-width:2}
+
+  /* home pages: swipe sideways, one page at a time */
+  html[data-theme] #icons{
+    left:0;transform:none;width:100%;max-height:none;top:var(--sb);bottom:calc(var(--tb) + 46px);padding:0;gap:0;
+    display:flex;flex-flow:row nowrap;max-width:none;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain}
+  .home-page{
+    flex:0 0 100%;min-width:100%;height:100%;box-sizing:border-box;scroll-snap-align:start;scroll-snap-stop:always;overflow-y:auto;scrollbar-width:none;
+    display:grid;grid-template-columns:repeat(4,1fr);align-content:start;gap:clamp(8px,2.1vh,22px) 0;padding:12px 16px 4px}
+  .home-page::-webkit-scrollbar{display:none}
+  html[data-theme] .hwidget{padding:0 8px;margin-bottom:2px;gap:14px}
+  html[data-theme] .hw-card{min-height:min(124px,16vh)}
+  html[data-theme] .hw-time{font-size:44px}
+  html[data-theme] .hw-date{font-size:14px}
+  html[data-theme] .hw-sub{font-size:12px}
+  html[data-theme] .dicon{padding:0;gap:5px}
+  html[data-theme] .dicon .di-ico,html[data-theme] .app-tile .at-ico{width:62px;height:62px;border-radius:15px}
+  html[data-theme] .dicon .di-ico .ico,html[data-theme] .app-tile .at-ico .ico{width:32px;height:32px}
+  html[data-theme] .dicon span:last-child,html[data-theme] .app-tile span:nth-child(2){font-size:12px}
+  .home-dots{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--tb) + 38px);display:flex;gap:8px;z-index:1;transition:opacity .22s ease}
+  .home-dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.4)}
+  .home-dots i.on{background:#fff}
+  body.app-mode .home-dots{opacity:0}
+  html[data-theme] .home-search{bottom:calc(var(--tb) + 2px)}
+
+  html[data-theme] #taskbar{left:12px;right:12px;bottom:12px;transform:none;width:auto;max-width:none;border-radius:34px;padding:0 16px;transition:transform .3s cubic-bezier(.32,.72,0,1),opacity .2s}
+  html[data-theme] .dock-apps{flex:1;justify-content:space-between;gap:0}
+  html[data-theme] .dock-app{width:62px;height:62px;border-radius:15px}
+  html[data-theme] .dock-app:nth-child(n+5),html[data-theme] .dock-launcher{display:none}
+  html[data-theme] .dock-app:hover{transform:none}
+  body.app-mode #taskbar{transform:translateY(140%);opacity:0;pointer-events:none}
+
+  /* an open app owns the screen: it runs under the status bar and stops
+     above the home indicator, so a native page surface never covers it */
+  html[data-theme] #windows{inset:0}
+  html[data-theme] .win{padding:var(--sb) 0 var(--home);border-radius:0}
+  html[data-theme] .win-bar{background:none}
+  .win-ico,.wbtn[data-act="max"],.resizer{display:none}
+  .win-ctrls{position:static;transform:none}
+  html[data-theme] .wbtn{position:absolute;top:50%;transform:translateY(-50%)}
+  html[data-theme] .wbtn[data-act="close"]{right:14px;width:30px;height:30px}
+  html[data-theme] .wbtn[data-act="min"]{left:6px;width:auto;height:44px;padding:0 10px;display:flex;align-items:center;gap:7px;border-radius:10px;background:none;color:var(--accent);font-size:17px}
+  .wbtn[data-act="min"] .ico{display:none}
+  .wbtn[data-act="min"]::before{content:"";width:11px;height:11px;margin-left:3px;border:solid currentColor;border-width:0 0 2.6px 2.6px;border-radius:1px;transform:rotate(45deg)}
+  .wbtn[data-act="min"]::after{content:"Home"}
+  html[data-theme] .win-title{max-width:46%}
+  .home-indicator{display:none}
+  body.app-mode .home-indicator{
+    display:block;position:absolute;left:0;right:0;bottom:0;width:100%;height:var(--home);transform:none;z-index:58;
+    padding:0;border:0;border-radius:0;background:none;touch-action:none;cursor:pointer}
+  body.app-mode .home-indicator::before{content:"";position:absolute;left:50%;bottom:8px;width:138px;height:5px;border-radius:3px;transform:translateX(-50%);background:var(--text)}
+
+  html[data-theme] .launcher-panel{padding:calc(var(--sb) + 6px) 16px 0}
+  html[data-theme] .launcher-search{margin-bottom:22px}
+  .page{padding:12px 16px 24px}
+  html[data-theme] .files{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+  html[data-theme] .files-side{border:0;padding:4px 10px 0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+  .files-side .side-title,.files-side>div:last-child{display:none}
+  .files-side>div:not(.side-title){display:flex;gap:8px}
+  .files-side>div.side-title,.files-side>div:last-child{display:none!important}
+  html[data-theme] .side-item{width:auto;flex:none;padding:8px 13px;border-radius:17px;background:var(--ios-fill);color:var(--text)}
+  html[data-theme] .side-item.active{background:var(--accent);color:var(--on-accent)}
+  html[data-theme] .files-grid{grid-template-columns:repeat(3,1fr);gap:10px 4px}
+  html[data-theme] .notes-app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(110px,30%) minmax(0,1fr)}
+  html[data-theme] .notes-side{border-right:0;border-bottom:.5px solid var(--ios-sep)}
+  html[data-theme] .lp-grid{grid-template-columns:repeat(3,76px);gap:16px 22px}
+  html[data-theme] .lp-grid button{width:76px;height:76px}
+  html[data-theme] .lp-grid .lp-fn{font-size:15px}
+}
+@media (max-width:760px) and (max-height:760px){
+  html[data-theme] .home-page{gap:10px 0;padding-top:4px}
+  html[data-theme] .hw-card{min-height:0;padding:10px 14px;gap:2px}
+  html[data-theme] .hw-time{font-size:34px}
+  html[data-theme] .hw-card .hw-sub,html[data-theme] .hw-card .hw-net{font-size:11px;line-height:1.25}
+}
+@media (max-width:380px),(max-height:700px){
+  html[data-theme] .dicon .di-ico,html[data-theme] .app-tile .at-ico,html[data-theme] .dock-app{width:54px;height:54px;border-radius:13px}
+  html[data-theme] .lp-grid{grid-template-columns:repeat(3,60px);gap:10px 18px}
+  html[data-theme] .lp-grid button{width:60px;height:60px;font-size:24px}
+}
+/* low power mode and reduced motion keep their promise under this skin */
+body.lowpower *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+body.lowpower .win{animation:none}
+html[data-theme] body.lowpower .hw-card,html[data-theme] body.lowpower .toast,html[data-theme] body.lowpower .notif-banner,html[data-theme] body.lowpower .ctx{background:var(--ios-card)}
+html[data-theme] body.lowpower .launcher,html[data-theme] body.lowpower .cc-scrim,html[data-theme] body.lowpower .np-scrim{background:rgba(0,0,0,.82)}
+@media (prefers-reduced-motion:reduce){.win{animation:none}html[data-theme] #taskbar{transition:none}}
+
 </style>
 </head>
 <body>
@@ -2852,6 +3205,7 @@ html[data-theme="paper"] .lock-bg{
 
   <div id="icons" aria-label="Home screen"></div>
 
+  <div id="homeDots" class="home-dots" aria-hidden="true"></div>
   <button id="homeSearch" class="home-search" type="button">
     <svg class="ico"><use href="#i-search"/></svg><span>Search</span>
   </button>
@@ -2865,7 +3219,7 @@ html[data-theme="paper"] .lock-bg{
       <svg class="ico"><use href="#i-grid"/></svg>
     </button>
   </div>
-  <div class="home-indicator" aria-hidden="true"></div>
+  <button id="homeBar" class="home-indicator" type="button" aria-label="Home"></button>
 
   <div id="launcher" class="launcher" hidden>
     <div class="launcher-panel" role="dialog" aria-label="App library">
@@ -7073,7 +7427,7 @@ html[data-theme="paper"] .lock-bg{
   function torRouted() {
     try {
       var t = Q.tor && Q.tor.state ? Q.tor.state() : null;
-      return !!(t && (t.state === 'on' || t.state === 'starting'));
+      return !!(t && t.state === 'on');
     } catch (e) { return false; }
   }
 
@@ -13410,9 +13764,10 @@ html[data-theme="paper"] .lock-bg{
       },
       theme: function (args) {
         var t = args[0];
-        if (t === 'cutefish') t = 'paper';
+        if (t === 'light' || t === 'cutefish') t = 'paper';
+        if (t === 'dark') t = 'midnight';
         if (['midnight', 'paper', 'terminal'].indexOf(t) < 0) {
-          print('usage: theme <cutefish|midnight|terminal>', 'err');
+          print('usage: theme <light|dark|terminal>', 'err');
           return;
         }
         Q.settings.set('theme', t);
@@ -21895,7 +22250,7 @@ html[data-theme="paper"] .lock-bg{
      ===================================================================== */
   var THEMES = [
     { id: 'midnight', name: 'Dark' },
-    { id: 'paper', name: 'Cutefish' },
+    { id: 'paper', name: 'Light' },
     { id: 'terminal', name: 'Terminal' }
   ];
   var WALLS = [
@@ -21921,7 +22276,7 @@ html[data-theme="paper"] .lock-bg{
           '<h3>Appearance</h3>' +
           '<div class="card">' +
             '<div class="row"><div class="r-main"><div class="r-title">Theme</div>' +
-              '<div class="r-sub">Cutefish, dark or terminal.</div></div>' +
+              '<div class="r-sub">Light, dark or terminal.</div></div>' +
               '<div class="seg" data-seg="theme">' + THEMES.map(function (t) {
                 return '<button data-val="' + t.id + '" class="' + (Q.settings.get('theme') === t.id ? 'on' : '') + '" type="button">' + t.name + '</button>';
               }).join('') + '</div></div>' +
@@ -29009,7 +29364,9 @@ html[data-theme="paper"] .lock-bg{
 
   var DESKTOP_APPS = ['terminal', 'files', 'identity', 'processes', 'packages', 'agent', 'j2me', 'browser', 'network', 'notes', 'music', 'weather', 'camera', 'photos', 'clock', 'calendar', 'editor', 'settings', 'calculator'];
   var MIDLET_APPS = { snake: 1, brick: 1, tetris: 1, invaders: 1, pong: 1, sysinfo: 1 };
-  var DOCK_APPS = ['terminal', 'identity', 'agent', 'files', 'j2me', 'browser', 'network'];
+  /* a phone shows the first four; wider screens show them all */
+  var DOCK_APPS = ['browser', 'identity', 'files', 'terminal', 'network', 'agent', 'j2me'];
+  var HOME_FIRST_PAGE = 16;
   var HOME_FOLDERS = [
     { name: 'Documents', path: '/home/user/Documents' },
     { name: 'Projects', path: '/home/user/Projects' },
@@ -29030,6 +29387,57 @@ html[data-theme="paper"] .lock-bg{
     'quant: boot complete'
   ];
 
+  /* Full-colour home-screen art, 60x60. Apps without an entry keep the line
+     icon on a coloured tile. */
+  var ART = (function () {
+    function bg(fill) { return '<rect width="60" height="60" fill="' + fill + '"/>'; }
+    function line(d, c, w) { return '<path d="' + d + '" fill="none" stroke="' + c + '" stroke-width="' + (w || 3) + '" stroke-linecap="round" stroke-linejoin="round"/>'; }
+    function shape(d, c) { return '<path d="' + d + '" fill="' + c + '"/>'; }
+    function dot(x, y, r, c) { return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + c + '"/>'; }
+    function spin(n, from, svg) {
+      var out = '';
+      for (var i = 0; i < n; i++) out += '<g transform="rotate(' + (from + i * 360 / n) + ' 30 30)">' + svg(i) + '</g>';
+      return out;
+    }
+    var petals = ['#ff9500', '#ffcc00', '#a4d037', '#34c759', '#32ade6', '#5856d6', '#af52de', '#ff3b30'];
+    return {
+      terminal: bg('#1c1c1e') + line('M15 20l9 8-9 8', '#30d158', 4) + line('M29 38h15', '#fff', 4),
+      files: bg('#fff') + shape('M11 20a4 4 0 0 1 4-4h9l4 4h17a4 4 0 0 1 4 4v3H11z', '#1a8cff') + shape('M11 25h38v16a4 4 0 0 1-4 4H15a4 4 0 0 1-4-4z', '#5ac0ff'),
+      identity: bg('#5e5ce6') + shape('M30 11l16 6v12c0 10-7 17-16 20-9-3-16-10-16-20V17z', '#fff') + line('M23 30l5 5 9-10', '#5e5ce6', 4),
+      processes: bg('#0b1f14') + line('M8 32h11l5-14 9 26 6-17 3 5h10', '#30d158', 3.4),
+      packages: bg('#c08a4e') + shape('M30 12l17 8v20l-17 8-17-8V20z', '#f3d3a2') + line('M13 20l17 8 17-8M30 28v20', '#9a6630', 2.6),
+      agent: bg('#201335') + shape('M30 11c2 12 7 17 19 19-12 2-17 7-19 19-2-12-7-17-19-19 12-2 17-7 19-19z', '#c89bff') + dot(46, 15, 3, '#ff9fd6'),
+      j2me: bg('#bf5af2') + '<rect x="9" y="19" width="42" height="23" rx="11.5" fill="#fff"/>' + line('M20 26v9M15.500 30.500h9', '#7a2bc0', 3.4) + dot(38, 33, 2.8, '#ff375f') + dot(43, 27.500, 2.8, '#0a84ff'),
+      browser: bg('#f7f7f9') + dot(30, 30, 22, '#1f8fff') + spin(12, 0, function () { return line('M30 11v3.500', '#fff', 1.6); }) + shape('M43 17L33.500 33.500 26.500 26.500z', '#ff3b30') + shape('M17 43l9.500-16.500 7 7z', '#fff'),
+      network: bg('#30d158') + line('M13 27a24 24 0 0 1 34 0M20 34.500a14 14 0 0 1 20 0', '#fff', 4) + dot(30, 42, 3.4, '#fff'),
+      notes: bg('#fff') + '<rect width="60" height="17" fill="#ffcc00"/>' + line('M11 28h38M11 37h38M11 46h24', '#c7c7cc', 2.4),
+      music: bg('#fa2d55') + line('M24 41V19l19-4v22', '#fff', 3.6) + dot(19.500, 41, 5.5, '#fff') + dot(38.500, 37, 5.5, '#fff'),
+      weather: bg('#2f8df5') + dot(22, 22, 9, '#ffd60a') + shape('M20 45a8 8 0 0 1 0-16 11 11 0 0 1 21-1 8.500 8.500 0 0 1 1 17z', '#fff'),
+      maps: bg('#d9efd0') + line('M-2 46L62 20', '#fff', 11) + line('M14-2l14 64', '#ffd84d', 7) + shape('M38 12a9 9 0 0 1 9 9c0 7-9 16-9 16s-9-9-9-16a9 9 0 0 1 9-9z', '#ff3b30') + dot(38, 21, 3.4, '#fff'),
+      camera: bg('#d1d1d6') + shape('M10 23a4 4 0 0 1 4-4h6l3-5h14l3 5h6a4 4 0 0 1 4 4v18a4 4 0 0 1-4 4H14a4 4 0 0 1-4-4z', '#2c2c2e') + dot(30, 31, 9.5, '#d1d1d6') + dot(30, 31, 6.5, '#2c2c2e'),
+      photos: bg('#fff') + spin(8, 0, function (i) { return '<rect x="24.500" y="9" width="11" height="20" rx="5.500" fill="' + petals[i] + '" fill-opacity=".85"/>'; }),
+      clock: bg('#000') + dot(30, 30, 23, '#fff') + spin(12, 0, function () { return line('M30 10v2.500', '#1c1c1e', 1.6); }) + line('M30 30V17M30 30l9 5', '#1c1c1e', 3) + line('M30 34l-8-14', '#ff9500', 1.4) + dot(30, 30, 2.4, '#ff9500'),
+      calendar: function () {
+        var d = new Date();
+        return bg('#fff') + '<text x="30" y="17" text-anchor="middle" font-size="11" font-weight="600" fill="#ff3b30">' +
+          ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][d.getDay()] + '</text><text x="30" y="48" text-anchor="middle" font-size="33" font-weight="300" fill="#000">' + d.getDate() + '</text>';
+      },
+      editor: bg('#ff9500') + '<rect x="14" y="11" width="28" height="38" rx="4" fill="#fff"/>' + line('M20 21h16M20 28h10', '#c7c7cc', 2.4) + line('M27 41l2-6 16-16 4 4-16 16z', '#3a3a3c', 2.8),
+      settings: bg('#8e8e93') + spin(12, 0, function () { return '<rect x="27.500" y="8" width="5" height="9" rx="1.500" fill="#e5e5ea"/>'; }) + dot(30, 30, 17, '#e5e5ea') + dot(30, 30, 12.5, '#6c6c70') + spin(3, 0, function () { return line('M30 30V18', '#e5e5ea', 3); }) + dot(30, 30, 4.5, '#e5e5ea'),
+      calculator: bg('#1c1c1e') + '<rect x="12" y="10" width="36" height="10" rx="3" fill="#a5a5a5"/>' + [0, 1, 2].map(function (r) {
+        return [0, 1, 2].map(function (c) { return dot(17 + c * 13, 27.500 + r * 10, 4.2, c === 2 ? '#ff9f0a' : '#636366'); }).join('');
+      }).join('')
+    };
+  })();
+
+  /* Returns the inner HTML for an app icon and marks its button. */
+  function iconFor(btn, id, fallback) {
+    var art = ART[id];
+    if (!art || btn.dataset.folder) return Q.icon(fallback);
+    btn.classList.add('has-art');
+    return '<svg class="app-art" viewBox="0 0 60 60" aria-hidden="true">' + (typeof art === 'function' ? art() : art) + '</svg>';
+  }
+
   function initWalls() {
     /* wallpaper classes are applied by Q.applySettings */
   }
@@ -29042,12 +29450,19 @@ html[data-theme="paper"] .lock-bg{
       this.buildTag();
       this.launcher();
       this.dock();
+      this.homeBar();
       this.taskbar();
     },
 
     icons: function () {
       var host = document.getElementById('icons');
       host.innerHTML = '';
+      function page() {
+        var p = document.createElement('div');
+        p.className = 'home-page';
+        host.appendChild(p);
+        return p;
+      }
       var used = Q.vfs.usage(), pct = Math.min(100, used / (5 * 1024 * 1024) * 100);
       var widget = document.createElement('div');
       widget.className = 'hwidget';
@@ -29057,13 +29472,14 @@ html[data-theme="paper"] .lock-bg{
           '<div class="hw-date" id="hwDate">—</div>' +
         '</div>' +
         '<div class="hw-card">' +
-          '<div class="hw-title">System</div>' +
+          '<div class="hw-title">System · v' + Q.esc(Q.version) + '</div>' +
           '<div class="hw-sub" id="hwMidiets">MIDP 2.0 · ' + Q.midp.installed.length + ' MIDlets</div>' +
           '<div class="hw-bar"><i style="width:' + pct.toFixed(1) + '%"></i></div>' +
           '<div class="hw-sub">' + Q.bytes(used) + ' of 5 MB</div>' +
           '<div class="hw-sub hw-net" id="hwNet">' + Q.esc(Q.net.statusText()) + (Q.net.state.publicIp ? ' · ' + Q.esc(Q.net.state.publicIp) : '') + '</div>' +
         '</div>';
-      host.appendChild(widget);
+      var first = page(), second = page();
+      first.appendChild(widget);
       DESKTOP_APPS.forEach(function (id) {
         var app = Q.apps[id], name, icon;
         if (MIDLET_APPS[id]) {
@@ -29081,12 +29497,12 @@ html[data-theme="paper"] .lock-bg{
         b.className = 'dicon';
         b.type = 'button';
         b.dataset.app = id;
-        b.innerHTML = '<span class="di-ico">' + Q.icon(icon) + '</span><span>' + Q.esc(name) + '</span>';
+        b.innerHTML = '<span class="di-ico">' + iconFor(b, id, icon) + '</span><span>' + Q.esc(name) + '</span>';
         b.addEventListener('click', function () {
           if (MIDLET_APPS[id]) Q.midp.run(id);
-          else Q.launch(id);
+          else Q.desktop.openApp(id);
         });
-        host.appendChild(b);
+        (first.children.length <= HOME_FIRST_PAGE ? first : second).appendChild(b);
       });
       HOME_FOLDERS.forEach(function (f) {
         var b = document.createElement('button');
@@ -29094,12 +29510,44 @@ html[data-theme="paper"] .lock-bg{
         b.type = 'button';
         b.dataset.app = f.app || 'files';
         if (f.path) b.dataset.folder = f.path;
-        b.innerHTML = '<span class="di-ico">' + Q.icon(f.app ? 'snake' : 'folder') + '</span><span>' + Q.esc(f.name) + '</span>';
+        b.innerHTML = '<span class="di-ico">' + iconFor(b, f.app, f.app ? 'snake' : 'folder') + '</span><span>' + Q.esc(f.name) + '</span>';
         b.addEventListener('click', function () {
-          if (f.app) Q.launch(f.app);
+          if (f.app) Q.desktop.openApp(f.app);
           else Q.launch('files', f.path);
         });
-        host.appendChild(b);
+        second.appendChild(b);
+      });
+      this.homeDots(host);
+    },
+
+    /* phone only: a dot per home page (CSS hides them on wide screens) */
+    homeDots: function (host) {
+      var dots = document.getElementById('homeDots');
+      if (!dots) return;
+      dots.innerHTML = Array.prototype.map.call(host.children, function () { return '<i></i>'; }).join('');
+      function paint() {
+        var at = Math.round(host.scrollLeft / Math.max(1, host.clientWidth));
+        Array.prototype.forEach.call(dots.children, function (d, i) { d.classList.toggle('on', i === at); });
+      }
+      host.onscroll = paint;
+      paint();
+    },
+
+    /* The home bar: tap it or swipe up to leave every app running and go home. */
+    goHome: function () {
+      Object.keys(Q.wm.wins).forEach(function (k) {
+        if (!Q.wm.wins[k].minimized) Q.wm.minimize(Q.wm.wins[k]);
+      });
+    },
+
+    homeBar: function () {
+      var bar = document.getElementById('homeBar'), self = this, from = null;
+      if (!bar) return;
+      bar.addEventListener('click', function () { self.goHome(); });
+      bar.addEventListener('pointerdown', function (e) { from = e.clientY; bar.setPointerCapture(e.pointerId); });
+      bar.addEventListener('pointerup', function (e) {
+        if (from != null && from - e.clientY > 24) self.goHome();
+        from = null;
       });
     },
 
@@ -29163,7 +29611,7 @@ html[data-theme="paper"] .lock-bg{
         b.dataset.app = id;
         b.title = app.name;
         b.setAttribute('aria-label', app.name);
-        b.innerHTML = Q.icon(app.icon);
+        b.innerHTML = iconFor(b, id, app.icon);
         b.addEventListener('click', function () { self.dockActivate(id); });
         host.appendChild(b);
       });
@@ -29206,6 +29654,15 @@ html[data-theme="paper"] .lock-bg{
         if (wins[k] && !wins[k].minimized) anyOpen = true;
       });
       document.body.classList.toggle('app-mode', anyOpen);
+    },
+
+    /* An icon resumes the app if it is still running. Going home keeps apps
+       running, so a plain launch would stack a second copy each time. */
+    openApp: function (id) {
+      var wins = Q.wm.wins, found = null;
+      Object.keys(wins).forEach(function (k) { if (wins[k].appId === id) found = wins[k]; });
+      if (found) Q.wm.focus(found);
+      else Q.launch(id);
     },
 
     dockActivate: function (id) {
@@ -29337,7 +29794,7 @@ html[data-theme="paper"] .lock-bg{
         b.className = 'app-tile';
         b.type = 'button';
         b.dataset.app = e.id;
-        b.innerHTML = '<span class="at-ico">' + Q.icon(e.icon) + '</span><span>' + Q.esc(e.name) + '</span>' +
+        b.innerHTML = '<span class="at-ico">' + iconFor(b, e.kind === 'app' ? e.id : '', e.icon) + '</span><span>' + Q.esc(e.name) + '</span>' +
           '<span class="at-sub">' + Q.esc(e.sub) + '</span>';
         b.addEventListener('click', function () {
           Q.desktop.closeLauncher();
@@ -29348,8 +29805,8 @@ html[data-theme="paper"] .lock-bg{
           } else if (e.kind === 'action') {
             if (e.id === 'lock') Q.lock();
             else if (e.id === 'cc') Q.openControlCentre();
-            else Q.launch(e.id);
-          } else Q.launch(e.id);
+            else Q.desktop.openApp(e.id);
+          } else Q.desktop.openApp(e.id);
         });
         grid.appendChild(b);
       });

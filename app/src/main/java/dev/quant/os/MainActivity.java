@@ -107,8 +107,24 @@ public class MainActivity extends Activity {
     private final Runnable torPoll = new Runnable() {
         @Override
         public void run() {
-            TorNotification.update(getApplicationContext(), TorEngine.statusJson());
+            String status = TorEngine.statusJson();
+            TorNotification.update(getApplicationContext(), status);
+            /* The page stops polling a few seconds after Start, and bootstrap
+               can take longer, so tell it whenever the state changes. */
+            String now = TorEngine.stateKey();
+            if (pageReady && web != null && !now.equals(pushedState)
+                    && !now.startsWith("stopping")) {
+                pushedState = now;
+                web.evaluateJavascript("window.Q&&Q.tor&&Q.tor.push(" + status + ")", null);
+            }
             torTick.postDelayed(this, 2000);
+        }
+    };
+    private String pushedState = "";
+    private final TorEngine.GateListener torGate = new TorEngine.GateListener() {
+        @Override
+        public void onTorGate(boolean open) {
+            if (surface != null) surface.onTorGate(open);
         }
     };
     private static long lastRendererRestart;
@@ -467,6 +483,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        TorEngine.guard();
         Identity.loadHarden(this);
         if (BuildConfig.DEBUG || BuildConfig.TEST_COPY) {
             WebView.setWebContentsDebuggingEnabled(true);
@@ -567,6 +584,7 @@ public class MainActivity extends Activity {
             @Override
             public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
                 pageReady = false;
+                pushedState = "";
                 // Per-navigation identity: the UA in the HTTP layer follows
                 // the Q.anon profile (and, with per-site UA on, differs by host).
                 Identity.applyNavigation(view.getSettings(), url);
@@ -609,8 +627,9 @@ public class MainActivity extends Activity {
                 if (u == null) return true;
                 String scheme = u.getScheme() == null ? "" : u.getScheme().toLowerCase();
                 if ("quant-open".equals(scheme) || "quant-browse".equals(scheme)) {
-                    // The OS asks the shell to hand a URL to the system browser
-                    // (quant-open) or to the full in-app browser (quant-browse).
+                    // The OS asks the shell to open a URL (quant-open) or to open it
+                    // in the full in-app browser (quant-browse). Web addresses
+                    // always stay in the app, behind the Tor gate.
                     // Only the top document may do this: a third-party iframe
                     // must not be able to open windows on its own.
                     if (!req.isForMainFrame()) return true;
@@ -630,7 +649,7 @@ public class MainActivity extends Activity {
                 }
                 if (ORIGIN.equals(u.getHost())) return false;
                 // Embedded frames keep navigating inside their own box; only a
-                // top-level jump leaves the OS for the system browser.
+                // top-level jump leaves the OS page for the in-app browser.
                 if (!req.isForMainFrame()) {
                     Identity.applyNavigation(view.getSettings(), u.toString());
                     return false;
@@ -742,6 +761,7 @@ public class MainActivity extends Activity {
                 != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIFY);
         }
+        TorEngine.addGateListener(torGate);
         torTick.post(torPoll);
         handleTorToggle(getIntent());
     }
@@ -753,8 +773,15 @@ public class MainActivity extends Activity {
      * boot.
      */
     private void handleTorToggle(Intent intent) {
-        if (intent == null || !intent.getBooleanExtra("torToggle", false)) return;
-        intent.removeExtra("torToggle");
+        String key = intent == null ? null : intent.getStringExtra(TorNotification.EXTRA_TOGGLE);
+        if (key == null) return;
+        intent.removeExtra(TorNotification.EXTRA_TOGGLE);
+        /* The launcher activity is exported, so any app can send this intent.
+           Only our own notification knows the key. */
+        if (!TorNotification.isToggleKey(this, key)) {
+            Log.w(TAG, "tor toggle refused: not from the notification");
+            return;
+        }
         if (pageReady && web != null) {
             web.evaluateJavascript("window.Q&&Q.tor&&(Q.tor.state().state==='on'"
                     + "||Q.tor.state().state==='starting'?Q.tor.stop():Q.tor.start())", null);
@@ -763,7 +790,8 @@ public class MainActivity extends Activity {
                 @Override
                 public void run() {
                     try {
-                        if (TorEngine.routed()) TorEngine.stop();
+                        String now = TorEngine.state();
+                        if ("on".equals(now) || "starting".equals(now)) TorEngine.stop();
                         else TorEngine.start(getApplicationContext());
                     } catch (Throwable e) {
                         Log.e(TAG, "tor toggle", e);
@@ -1178,7 +1206,13 @@ public class MainActivity extends Activity {
         String scheme = u.getScheme();
         if (scheme == null) return;
         scheme = scheme.toLowerCase();
-        if (scheme.equals("http") || scheme.equals("https") || scheme.equals("mailto")
+        if (scheme.equals("http") || scheme.equals("https")) {
+            /* Never the system browser: it does not use Tor, so the site would
+               see this phone's real address. */
+            startActivity(new Intent(this, BrowserActivity.class).putExtra("url", u.toString()));
+            return;
+        }
+        if (scheme.equals("mailto")
                 || scheme.equals("tel") || scheme.equals("sms")) {
             try {
                 startActivity(new Intent(Intent.ACTION_VIEW, u));
@@ -1337,6 +1371,7 @@ public class MainActivity extends Activity {
     protected void onDestroy() {
         if (isFinishing()) Identity.clearSessionOnExit();
         torTick.removeCallbacks(torPoll);
+        TorEngine.removeGateListener(torGate);
         TorNotification.cancel(this);
         if (pendingSurfaceFiles != null) {
             pendingSurfaceFiles.onReceiveValue(null);

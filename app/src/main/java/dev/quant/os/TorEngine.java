@@ -1,7 +1,14 @@
 package dev.quant.os;
 
+import android.annotation.TargetApi;
 import android.content.Context;
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
+import android.webkit.ServiceWorkerClient;
+import android.webkit.ServiceWorkerController;
+import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
 
@@ -22,7 +29,9 @@ import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -34,8 +43,8 @@ import javax.net.ssl.SSLSocketFactory;
  * port. No VPN: the shell is one WebView, so a per-app proxy carries all of its
  * traffic while Tor is on, and a failed proxy fails closed (no DIRECT fallback
  * is added). While Tor is not routed (off, starting, failed) every http(s)
- * request in the app is replaced with a held-off page, so no site can see the
- * phone's real address.
+ * request in the app is replaced with a held-off page, and the proxy points at
+ * a dead end, so sockets the shell cannot intercept fail too.
  *
  * 1.8.3 could not start tor because its local relay passed empty
  * Socks5ProxyUsername/Password, which tor rejects as invalid config. This
@@ -60,7 +69,6 @@ public final class TorEngine {
     private static volatile Boolean verified = null;
     private static volatile long probeAt = 0;
     private static volatile boolean socksOpen = false;
-    private static volatile boolean proxyArmed = false;
     private static volatile int socksPort = 0;
     private static volatile int controlPort = 0;
     private static volatile boolean stopRequested = false;
@@ -71,7 +79,97 @@ public final class TorEngine {
     private static Thread torThread;
     private static TorService jni;
 
+    /** Told on the UI thread whenever pages gain or lose the network. */
+    interface GateListener {
+        void onTorGate(boolean open);
+    }
+
+    private static final TorGate GATE = new TorGate();
+    private static final List<GateListener> LISTENERS = new CopyOnWriteArrayList<>();
+    private static boolean guarded;
+
     private TorEngine() {
+    }
+
+    /**
+     * Call before any WebView loads a page. Puts the dead-end proxy in place
+     * and gates service workers, whose requests never reach a WebViewClient.
+     */
+    static void guard() {
+        synchronized (LOCK) {
+            if (guarded) return;
+            guarded = true;
+            if (!GATE.isOpen()) WebViewProxy.hold();
+        }
+        if (Build.VERSION.SDK_INT >= 24) guardServiceWorkers();
+    }
+
+    /** Service worker requests skip the page's own client, so they get their own gate. */
+    @TargetApi(24)
+    private static void guardServiceWorkers() {
+        try {
+            ServiceWorkerController.getInstance().setServiceWorkerClient(new ServiceWorkerClient() {
+                @Override
+                public WebResourceResponse shouldInterceptRequest(WebResourceRequest req) {
+                    String host = req.getUrl() == null ? null : req.getUrl().getHost();
+                    if (routed() && !AdBlock.blocked(host)) return null;
+                    /* An error, not the held-off page: a worker may cache a 200. */
+                    Map<String, String> headers = new HashMap<>();
+                    headers.put("Cache-Control", "no-store");
+                    return new WebResourceResponse("text/plain", "utf-8", 503, "Held off",
+                            headers, new ByteArrayInputStream(new byte[0]));
+                }
+            });
+        } catch (Throwable e) {
+            Log.e(TAG, "service worker gate could not be set: " + e);
+        }
+    }
+
+    static void addGateListener(GateListener l) {
+        LISTENERS.add(l);
+    }
+
+    static void removeGateListener(GateListener l) {
+        LISTENERS.remove(l);
+    }
+
+    private static void tellListeners(final boolean open) {
+        new Handler(Looper.getMainLooper()).post(new Runnable() {
+            @Override
+            public void run() {
+                if (GATE.isOpen() != open) return;
+                for (GateListener l : LISTENERS) l.onTorGate(open);
+            }
+        });
+    }
+
+    /** Pages lose the network first, then the proxy moves to the dead end. */
+    private static void closeGate() {
+        boolean was = GATE.close();
+        WebViewProxy.hold();
+        if (was) tellListeners(false);
+    }
+
+    /** Bootstrap is done: route pages, and only then call it on. */
+    private static void openGate() {
+        boolean accepted;
+        /* Locked so a stop cannot slip its dead end in before this rule. */
+        synchronized (LOCK) {
+            if (!"starting".equals(state)) return;
+            final int ticket = GATE.arm();
+            accepted = WebViewProxy.apply("socks5://127.0.0.1:" + socksPort, new Runnable() {
+                @Override
+                public void run() {
+                    synchronized (LOCK) {
+                        if (!"starting".equals(state) || !GATE.open(ticket)) return;
+                        state = "on";
+                    }
+                    tellListeners(true);
+                    probe();
+                }
+            });
+        }
+        if (!accepted) fail("this WebView cannot force the Tor proxy, so pages stay closed");
     }
 
     static String start(Context ctx) {
@@ -102,10 +200,10 @@ public final class TorEngine {
             probeAt = 0;
             socksOpen = false;
             stopRequested = false;
-            /* Armed now, not when bootstrap finishes: traffic must fail closed
-               rather than leak direct while tor comes up. */
-            proxyArmed = WebViewProxy.apply("socks5://127.0.0.1:" + socksPort);
-            if (!proxyArmed) {
+            /* Traffic fails closed while tor comes up; openGate() switches to
+               the SOCKS port once bootstrap is done. */
+            GATE.close();
+            if (!WebViewProxy.hold()) {
                 return failNow("this WebView cannot force the Tor proxy, so Tor cannot start");
             }
             torThread = new Thread(new Runnable() {
@@ -130,12 +228,12 @@ public final class TorEngine {
         synchronized (LOCK) {
             if (torThread == null || !torThread.isAlive()) {
                 state = "off";
-                WebViewProxy.apply(null);
-                proxyArmed = false;
+                closeGate();
                 return "off";
             }
             stopRequested = true;
             state = "stopping";
+            closeGate();
         }
         ctl("SIGNAL SHUTDOWN");
         try {
@@ -155,8 +253,6 @@ public final class TorEngine {
         probeAt = 0;
         socksOpen = false;
         socksPort = 0;
-        WebViewProxy.apply(null);
-        proxyArmed = false;
         return "off";
     }
 
@@ -194,9 +290,9 @@ public final class TorEngine {
         return "ok";
     }
 
-    /** True only while the SOCKS override really is in force (starting or on). */
+    /** True only while Tor is up and the SOCKS override is really in force. */
     static boolean routed() {
-        return proxyArmed && ("starting".equals(state) || "on".equals(state));
+        return GATE.isOpen();
     }
 
     private static final String HELD_OFF_HTML =
@@ -222,6 +318,15 @@ public final class TorEngine {
     /** Navigate a WebView to the held-off page (for a click or a typed address). */
     static void showHeldOff(WebView view) {
         view.loadDataWithBaseURL(null, HELD_OFF_HTML, "text/html", "utf-8", null);
+    }
+
+    static String state() {
+        return state;
+    }
+
+    /** Changes whenever the OS page has something new to show. */
+    static String stateKey() {
+        return state + "|" + exitIp + "|" + verified;
     }
 
     static String statusJson() {
@@ -285,8 +390,9 @@ public final class TorEngine {
             } else if (!"error".equals(state)) {
                 if (rc != 0) {
                     fail("tor exited with code " + rc + " — " + lastLogLine());
-                } else if (!"on".equals(state)) {
-                    fail("tor stopped before it finished bootstrapping — " + lastLogLine());
+                } else {
+                    fail(("on".equals(state) ? "tor stopped by itself — "
+                            : "tor stopped before it finished bootstrapping — ") + lastLogLine());
                 }
             }
         }
@@ -314,6 +420,7 @@ public final class TorEngine {
 
     private static void watch() {
         long deadline = System.currentTimeMillis() + BOOT_TIMEOUT_MS;
+        boolean opening = false;
         while (torThread != null && torThread.isAlive()) {
             try {
                 if ("starting".equals(state)) {
@@ -324,13 +431,15 @@ public final class TorEngine {
                         if (p > progress) progress = p;
                         Matcher t = PHASE_TAG.matcher(reply);
                         if (t.find()) phase = t.group(1);
-                        if (progress >= 100) {
-                            state = "on";
-                            probe();
+                        if (progress >= 100 && !opening) {
+                            opening = true;
+                            openGate();
                         }
                     }
                     if (System.currentTimeMillis() > deadline) {
                         fail("tor did not finish bootstrapping within two minutes — " + lastLogLine());
+                        /* Let the thread end, or the next start is refused. */
+                        ctl("SIGNAL HALT");
                         break;
                     }
                 }
@@ -507,9 +616,13 @@ public final class TorEngine {
 
     private static void fail(String why) {
         if (!"error".equals(state)) Log.e(TAG, why);
-        error = why;
-        state = "error";
-        socksOpen = false;
+        synchronized (LOCK) {
+            if (stopRequested) return;
+            error = why;
+            state = "error";
+            socksOpen = false;
+            closeGate();
+        }
     }
 
     private static String failNow(String why) {

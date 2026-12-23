@@ -6,9 +6,13 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.os.Build;
 
 import org.json.JSONObject;
+
+import java.math.BigInteger;
+import java.security.SecureRandom;
 
 /**
  * The ongoing shade notification: a one-tap internet switch. It says whether
@@ -18,9 +22,28 @@ import org.json.JSONObject;
  */
 final class TorNotification {
     static final int ID = 1;
+    static final String EXTRA_TOGGLE = "torToggleKey";
     private static final String CHANNEL = "internet";
+    private static String toggleKey;
 
     private TorNotification() {
+    }
+
+    /* Kept in private storage so the button still works on a notification that
+       outlived the process. */
+    private static synchronized String toggleKey(Context ctx) {
+        if (toggleKey != null) return toggleKey;
+        SharedPreferences prefs = ctx.getSharedPreferences("tor", Context.MODE_PRIVATE);
+        toggleKey = prefs.getString("toggleKey", null);
+        if (toggleKey == null) {
+            toggleKey = new BigInteger(160, new SecureRandom()).toString(36);
+            prefs.edit().putString("toggleKey", toggleKey).apply();
+        }
+        return toggleKey;
+    }
+
+    static boolean isToggleKey(Context ctx, String key) {
+        return toggleKey(ctx).equals(key);
     }
 
     static void update(Context ctx, String statusJson) {
@@ -54,7 +77,7 @@ final class TorNotification {
                 new Intent(ctx, MainActivity.class),
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         PendingIntent toggle = PendingIntent.getActivity(ctx, 1,
-                new Intent(ctx, MainActivity.class).putExtra("torToggle", true),
+                new Intent(ctx, MainActivity.class).putExtra(EXTRA_TOGGLE, toggleKey(ctx)),
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         Notification.Builder b = Build.VERSION.SDK_INT >= 26
                 ? new Notification.Builder(ctx, CHANNEL)

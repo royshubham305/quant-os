@@ -26,28 +26,36 @@ final class WebViewProxy {
         public void run() {
         }
     };
+    /* Nothing can answer here: apps cannot bind ports below 1024. */
+    private static final String DEAD_END = "socks5://127.0.0.1:1";
 
     private WebViewProxy() {
     }
 
     /**
-     * Pass a rule such as "socks5://127.0.0.1:9050", or null to clear.
-     * Returns false when the override was not accepted: pages then use the
-     * normal connection, so the caller must keep browsing closed.
+     * Send everything to a dead end. Used whenever Tor is not up. The override
+     * is never cleared: clearing it means "connect directly", and WebSockets
+     * never pass through shouldInterceptRequest, so an open page could then
+     * reach its site from the phone's real address.
      */
-    static boolean apply(String rule) {
+    static boolean hold() {
+        return apply(DEAD_END, DONE);
+    }
+
+    /**
+     * Pass a rule such as "socks5://127.0.0.1:9050". The override is in force
+     * only once `applied` runs, so nothing may load before that. Returns false
+     * when it was not accepted: the caller must keep browsing closed.
+     */
+    static boolean apply(String rule, Runnable applied) {
         try {
             if (!WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE)) {
                 Log.e(TAG, "this WebView does not support proxy overrides");
                 return false;
             }
-            if (rule == null) {
-                ProxyController.getInstance().clearProxyOverride(DIRECT, DONE);
-            } else {
-                ProxyConfig config = new ProxyConfig.Builder().addProxyRule(rule).build();
-                ProxyController.getInstance().setProxyOverride(config, DIRECT, DONE);
-            }
-            Log.i(TAG, rule == null ? "webview proxy cleared" : "webview proxy " + rule);
+            ProxyConfig config = new ProxyConfig.Builder().addProxyRule(rule).build();
+            ProxyController.getInstance().setProxyOverride(config, DIRECT, applied);
+            Log.i(TAG, "webview proxy " + rule);
             return true;
         } catch (Throwable e) {
             Log.e(TAG, "webview proxy could not be set: " + e);
