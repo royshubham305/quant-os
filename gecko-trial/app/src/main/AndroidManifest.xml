@@ -1,9 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.CAMERA" />
     <application
+        android:name=".TrialApp"
         android:allowBackup="false"
+        android:appComponentFactory=".EngineLoader"
+        tools:replace="android:appComponentFactory"
         android:icon="@mipmap/ic_launcher"
         android:label="Quant Gecko Trial"
         android:theme="@style/Theme.Quant">
@@ -18,5 +22,9 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- Its library is left out of the APK. -->
+        <service
+            android:name="org.mozilla.gecko.crashhelper.CrashHelper"
+            tools:node="remove" />
     </application>
 </manifest>

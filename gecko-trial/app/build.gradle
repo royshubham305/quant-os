@@ -1,3 +1,12 @@
+import org.tukaani.xz.ARM64Options
+import org.tukaani.xz.FilterOptions
+import org.tukaani.xz.LZMA2Options
+import org.tukaani.xz.X86Options
+import org.tukaani.xz.XZ
+import org.tukaani.xz.XZOutputStream
+
+import java.security.MessageDigest
+
 plugins {
     id 'com.android.application'
 }
@@ -6,6 +15,11 @@ plugins {
    installs beside Quant OS and shares its Tor code and OS page. */
 def x86 = project.hasProperty('x86')
 def geckoVersion = '162.0.20261218144139'
+def abi = x86 ? 'x86_64' : 'arm64-v8a'
+/* -Pplain keeps the engine as ordinary libraries, for comparison. */
+def packed = !project.hasProperty('plain')
+/* Not needed: crash reporting, the backup graphics layer and DRM. */
+def unused = ['libcrashtools.so', 'libcrashhelper.so', 'libEGL_angle.so', 'libGLESv2_angle.so', 'libclearkey.so']
 def quant = rootProject.file('../app/src/main')
 
 android {
@@ -18,7 +32,10 @@ android {
         targetSdk = 34
         versionCode = 1
         versionName = 'trial-1'
-        ndk { abiFilters = [x86 ? 'x86_64' : 'arm64-v8a'] }
+        ndk { abiFilters = [abi] }
+        buildConfigField 'boolean', 'PACKED', "${packed}"
+        /* Names the unpacked folder, so a new engine never mixes with an old one. */
+        buildConfigField 'String', 'ENGINE_ID', "\"${geckoVersion}-${abi}-1\""
     }
 
     sourceSets {
@@ -26,7 +43,8 @@ android {
             java.srcDirs = ['src/main/java', layout.buildDirectory.dir('quant-java').get().asFile]
             res.srcDirs = [new File(quant, 'res')]
             jniLibs.srcDirs = [new File(quant, 'jniLibs')]
-            assets.srcDirs = ['src/main/assets', layout.buildDirectory.dir('quant-assets').get().asFile]
+            assets.srcDirs = ['src/main/assets', layout.buildDirectory.dir('quant-assets').get().asFile] +
+                    (packed ? [layout.buildDirectory.dir('engine-assets').get().asFile] : [])
         }
     }
 
@@ -34,14 +52,30 @@ android {
     defaultConfig { buildConfigField 'boolean', 'HOOKS', "${x86}" }
     buildFeatures { buildConfig = true }
 
-    buildTypes { release { minifyEnabled = false } }
+    buildTypes {
+        release {
+            minifyEnabled = true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    packaging { jniLibs { useLegacyPackaging = true } }
+    androidResources { noCompress += 'xz' }
+
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+            unused.each { excludes += "**/${it}" }
+            /* Everything of Gecko's goes into engine.xz; libtor.so stays. */
+            if (packed) ['xul', 'nss3', 'gkcodecs', 'mozglue', 'mozavcodec', 'mozavutil', 'freebl3',
+                         'softokn3', 'lgpllibs', 'plugin-container'].each { excludes += "**/lib${it}.so" }
+        }
+        resources { excludes += ['kotlin/**', 'DebugProbesKt.bin', '*.properties', 'META-INF/*.version'] }
+    }
 }
 
 /* The real Tor engine, minus the WebView proxy that this app replaces. */
@@ -55,8 +89,52 @@ tasks.register('quantAssets', Sync) {
     from(new File(quant, 'assets')) { include 'quant-os.html' }
     into layout.buildDirectory.dir('quant-assets')
 }
-tasks.named('preBuild') { dependsOn 'quantJava', 'quantAssets' }
+
+configurations { engineAar { transitive = false } }
+
+/* One solid xz stream: count, then for each file its name, size, SHA-256 and bytes. */
+tasks.register('packEngine') {
+    def aar = configurations.engineAar
+    def target = layout.buildDirectory.file('engine-assets/engine.xz')
+    inputs.files(aar)
+    inputs.property('unused', unused)
+    outputs.file(target)
+    doLast {
+        def libs = zipTree(aar.singleFile).matching { include "jni/${abi}/*.so" }.files
+                .findAll { !unused.contains(it.name) }.sort { it.name }
+        FilterOptions filter = new ARM64Options()
+        if (x86) filter = new X86Options()
+        def lzma = new LZMA2Options(6)
+        lzma.dictSize = 32 << 20
+        def out = target.get().asFile
+        out.parentFile.mkdirs()
+        new DataOutputStream(new XZOutputStream(new BufferedOutputStream(new FileOutputStream(out)),
+                [filter, lzma] as FilterOptions[], XZ.CHECK_CRC64)).withCloseable { data ->
+            data.writeInt(libs.size())
+            libs.each { f ->
+                def hash = MessageDigest.getInstance('SHA-256')
+                f.eachByte(1 << 16) { bytes, n -> hash.update(bytes, 0, n) }
+                data.writeUTF(f.name)
+                data.writeLong(f.length())
+                data.write(hash.digest())
+                f.eachByte(1 << 16) { bytes, n -> data.write(bytes, 0, n) }
+            }
+        }
+    }
+}
+tasks.named('preBuild') { 
+    dependsOn 'quantJava', 'quantAssets'
+    if (packed) dependsOn 'packEngine'
+}
 
 dependencies {
-    implementation "org.mozilla.geckoview:geckoview-${x86 ? 'x86_64' : 'arm64-v8a'}:${geckoVersion}"
+    def gecko = "org.mozilla.geckoview:geckoview-${abi}:${geckoVersion}"
+    implementation(gecko) {
+        /* Google's security-key library and the HLS player: both features are off. */
+        exclude group: 'com.google.android.gms'
+        exclude group: 'androidx.media3'
+    }
+    engineAar "${gecko}@aar"
+    implementation 'org.tukaani:xz:1.13'
+    testImplementation 'junit:junit:4.13.2'
 }

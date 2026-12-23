@@ -71,6 +71,7 @@ public final class TrialActivity extends Activity {
     private final long begun = SystemClock.elapsedRealtime();
     private GeckoSession shell;
     private GeckoSession site;
+    private GeckoView shellView;
     private GeckoView siteView;
     private TextView out;
     private EditText address;
@@ -81,6 +82,7 @@ public final class TrialActivity extends Activity {
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(Color.BLACK);
         GeckoView shellView = new GeckoView(this);
+        this.shellView = shellView;
         root.addView(shellView, new FrameLayout.LayoutParams(-1, -1));
 
         /* The question here: does a second engine view draw above the first? */
@@ -123,9 +125,26 @@ public final class TrialActivity extends Activity {
         root.addView(panel, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
         setContentView(root);
 
+        new Thread(() -> {
+            try {
+                long from = SystemClock.elapsedRealtime();
+                boolean fresh = EngineFiles.prepare(getApplicationContext(),
+                        percent -> note("unpacking " + percent + "%"));
+                note((fresh ? "engine unpacked in ms: " : "engine already there, ms: ")
+                        + (SystemClock.elapsedRealtime() - from));
+                ui.post(this::openShell);
+            } catch (Exception e) {
+                Log.e(TAG, "engine files", e);
+                note("ENGINE FILES FAILED " + e.getMessage());
+            }
+        }, "engine-files").start();
+    }
+
+    private void openShell() {
+        if (isDestroyed()) return;
         try {
             startEngine();
-        } catch (Exception e) {
+        } catch (Exception | LinkageError e) {
             Log.e(TAG, "engine", e);
             note("ENGINE FAILED " + e);
             return;
@@ -154,7 +173,11 @@ public final class TrialActivity extends Activity {
 
         runtime.getWebExtensionController()
                 .ensureBuiltIn("resource://android/assets/ext/", "bridge@quant.os")
-                .accept(this::connect, e -> note("EXTENSION FAILED " + e));
+                .accept(ext -> WebViewProxy.checkDeadEnd(ok -> {
+                    /* If the config file was not read, nothing may load. */
+                    note("engine started on the dead end: " + ok);
+                    if (ok) connect(ext);
+                }), e -> note("EXTENSION FAILED " + e));
 
         ui.postDelayed(new Runnable() {
             private String last = "";

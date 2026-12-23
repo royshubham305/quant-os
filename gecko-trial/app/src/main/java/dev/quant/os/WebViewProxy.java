@@ -65,6 +65,23 @@ final class WebViewProxy {
         return true;
     }
 
+    interface Answer {
+        void is(boolean ok);
+    }
+
+    /** Asks the running engine whether it really started on the dead end. */
+    static void checkDeadEnd(Answer answer) {
+        GeckoPreferenceController.getGeckoPrefs(Arrays.asList("network.proxy.type",
+                "network.proxy.socks_port", "network.proxy.failover_direct",
+                "network.proxy.allow_bypass", "media.peerconnection.enabled")).accept(
+                found -> answer.is(matches(found, "network.proxy.type", 1)
+                        && matches(found, "network.proxy.socks_port", DEAD_PORT)
+                        && matches(found, "network.proxy.failover_direct", false)
+                        && matches(found, "network.proxy.allow_bypass", false)
+                        && matches(found, "media.peerconnection.enabled", false)),
+                error -> answer.is(false));
+    }
+
     private static boolean matches(List<GeckoPreference<?>> all, String name, Object want) {
         if (all == null) return false;
         for (GeckoPreference<?> p : all) {

@@ -1,3 +1,8 @@
+buildscript {
+    repositories { mavenCentral() }
+    /* Packs the engine at build time; the app unpacks it with the same library. */
+    dependencies { classpath 'org.tukaani:xz:1.13' }
+}
 plugins {
     id 'com.android.application' version '9.5.3' apply false
 }
