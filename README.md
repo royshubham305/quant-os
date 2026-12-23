@@ -37,6 +37,8 @@ It also blocks ads and trackers, gives the whole system one identity, and runs o
 
 The J2ME games are Snake, Brick, Tetris, Invaders, Pong, and Device Info.
 
+You can also add your own: open J2ME Apps, press **Add .jar** and pick a Java phone game (MIDP 2.0, CLDC 1.1). It runs in a small Java machine inside Quant OS, with its own screen size, sound and saved games. A game has no network access, so it cannot leak your IP address. 3D (M3G) and online games do not work, AMR sounds stay silent, and Android System WebView must be version 67 or newer.
+
 ## Screenshots
 
 From the 1.9.7 APK on a real phone, with Tor off, so you can see what the system does with no internet.
@@ -116,6 +118,8 @@ The button opens the app and switches Tor through the system page itself, so the
 On Android 13 and above, the app asks once for notification permission. If you say no, the shortcut is absent and nothing else changes. The notification goes away when the app closes, because Tor dies with it.
 
 ## Build
+
+The Java machine and the phone library for J2ME games are in `j2me/`. After changing them, run `j2me/build.sh`; it puts them into `quant-os.html`. The app build itself does not need this step.
 
 You need JDK 17 or above, and Android SDK platform 34 with build tools 34.0.0. Point to the SDK with `ANDROID_HOME`, or with a `local.properties` file that contains `sdk.dir=/path/to/sdk`. That file is not shipped in the repo.
 
