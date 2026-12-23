@@ -35,7 +35,7 @@ It also blocks ads and trackers, gives the whole system one identity, and runs o
 - **Apps built in.** J2ME games, Files, Editor, Terminal, Notes, Music, Weather, Camera, Photos, Clock, Calendar, Calculator, and Settings.
 - **Internet switch in the notification shade.** One button turns Tor, and so the internet, on or off. You do not need to open the app first.
 
-The J2ME games are Snake, Brick, Tetris, Invaders, Pong, and Device Info.
+The J2ME games are Snake, Brick, Tetris, Invaders, and Pong.
 
 You can also add your own: open J2ME Apps, press **Add .jar** and pick a Java phone game (MIDP 2.0, CLDC 1.1). It runs in a small Java machine inside Quant OS, with its own screen size, sound and saved games. A game has no network access, so it cannot leak your IP address. 3D (M3G) and online games do not work, AMR sounds stay silent, and Android System WebView must be version 67 or newer.
 

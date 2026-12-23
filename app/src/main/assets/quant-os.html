@@ -874,7 +874,6 @@ body.app-mode #icons,body.app-mode .home-search{opacity:0;pointer-events:none}
 .dicon[data-app="settings"] .di-ico,.app-tile[data-app="settings"] .at-ico,.dock-app[data-app="settings"],.tb-task[data-app="settings"]{background:linear-gradient(180deg,#9a9aa0,#48484a)}
 .dicon[data-app="snake"] .di-ico,.app-tile[data-app="snake"] .at-ico,.dock-app[data-app="snake"],.tb-task[data-app="snake"]{background:linear-gradient(180deg,#5ee27a,#0a8f3c)}
 .dicon[data-app="brick"] .di-ico,.app-tile[data-app="brick"] .at-ico,.dock-app[data-app="brick"],.tb-task[data-app="brick"]{background:linear-gradient(180deg,#ff6482,#c2185b)}
-.dicon[data-app="sysinfo"] .di-ico,.app-tile[data-app="sysinfo"] .at-ico,.dock-app[data-app="sysinfo"],.tb-task[data-app="sysinfo"]{background:linear-gradient(180deg,#5ac8fa,#0a84ff)}
  .dicon[data-app="tetris"] .di-ico,.app-tile[data-app="tetris"] .at-ico,.dock-app[data-app="tetris"],.tb-task[data-app="tetris"]{background:linear-gradient(180deg,#49d6de,#0e7f96)}
 .dicon[data-app="invaders"] .di-ico,.app-tile[data-app="invaders"] .at-ico,.dock-app[data-app="invaders"],.tb-task[data-app="invaders"]{background:linear-gradient(180deg,#49e07a,#0a6b3a)}
 .dicon[data-app="pong"] .di-ico,.app-tile[data-app="pong"] .at-ico,.dock-app[data-app="pong"],.tb-task[data-app="pong"]{background:linear-gradient(180deg,#b28df5,#5b2bbf)}
@@ -14668,46 +14667,6 @@ html[data-theme] body.lowpower .launcher,html[data-theme] body.lowpower .cc-scri
   };
 
   /* =====================================================================
-     SYSINFO — List + Alert demo
-     ===================================================================== */
-  function SysInfoMIDlet() {
-    midletBase.call(this);
-    this.list = null;
-  }
-  inherit(SysInfoMIDlet, midletBase);
-
-  SysInfoMIDlet.prototype.startApp = function () {
-    var self = this;
-    var list = new lcdui.List('Device', lcdui.List.IMPLICIT);
-    this.list = list;
-    this.info = [
-      ['Model', 'Quant Q1 · web edition'],
-      ['Runtime', 'MIDP 2.0 / CLDC 1.1 (JS)'],
-      ['Display', '176 × 208 pixels'],
-      ['Memory', '256 MB target profile'],
-      ['Storage', Q.bytes(Q.vfs.usage()) + ' of 512 MB'],
-      ['Network', 'iframe bridge · online'],
-      ['JVM', 'interpreter, no JIT']
-    ];
-    this.info.forEach(function (row) { list.append(row[0]); });
-
-    list.addCommand(new lcdui.Command('Exit', lcdui.Command.EXIT, 1));
-    list.addCommand(new lcdui.Command('Open', lcdui.Command.OK, 2));
-    list.setCommandListener({
-      commandAction: function (cmd) {
-        if (cmd.type === lcdui.Command.EXIT) { self.notifyDestroyed(); return; }
-        var idx = list.getSelectedIndex();
-        if (idx < 0) return;
-        var row = self.info[idx];
-        var a = new lcdui.Alert(row[0], row[1], null, lcdui.Alert.FOREVER);
-        lcdui.Display.getDisplay(self).setCurrent(a);
-      }
-    });
-    lcdui.Display.getDisplay(this).setCurrent(list);
-  };
-
-
-  /* =====================================================================
      TETRIS
      ===================================================================== */
   var T_CELL = 12, T_COLS = 10, T_ROWS = 15, T_OX = 28, T_OY = 22;
@@ -15358,18 +15317,6 @@ html[data-theme] body.lowpower .launcher,html[data-theme] body.lowpower .cc-scri
     desc: 'Breakout on a 176 × 208 canvas. Three balls, five brick rows, paddle angle physics.',
     system: true,
     factory: function () { return new BrickMIDlet(); }
-  });
-
-  Q.midp.install({
-    id: 'sysinfo',
-    name: 'Device Info',
-    vendor: 'Quant Labs',
-    version: '0.9.1',
-    size: '12 KB',
-    icon: 'cpu',
-    desc: 'MIDP List + Alert demo. Reads live filesystem and profile values.',
-    system: true,
-    factory: function () { return new SysInfoMIDlet(); }
   });
 
   Q.midp.install({
@@ -27480,7 +27427,7 @@ html[data-theme] body.lowpower .launcher,html[data-theme] body.lowpower .cc-scri
     processes: 'processes', packages: 'packages', agent: 'agent'
   };
 
-  var KNOWN_MIDLETS = ['snake', 'tetris', 'pong', 'brick', 'invaders', 'sysinfo'];
+  var KNOWN_MIDLETS = ['snake', 'tetris', 'pong', 'brick', 'invaders'];
 
   /* ============================== host binding ============================= */
 
@@ -31792,7 +31739,7 @@ html[data-theme] body.lowpower .launcher,html[data-theme] body.lowpower .cc-scri
   try { Q.store.set('bootedAt', bootAt); } catch (e) {}
 
   var DESKTOP_APPS = ['terminal', 'files', 'identity', 'processes', 'packages', 'agent', 'j2me', 'browser', 'network', 'notes', 'music', 'weather', 'camera', 'photos', 'clock', 'calendar', 'editor', 'settings', 'calculator'];
-  var MIDLET_APPS = { snake: 1, brick: 1, tetris: 1, invaders: 1, pong: 1, sysinfo: 1 };
+  var MIDLET_APPS = { snake: 1, brick: 1, tetris: 1, invaders: 1, pong: 1 };
   /* a phone shows the first four; wider screens show them all */
   var DOCK_APPS = ['browser', 'identity', 'files', 'terminal', 'network', 'agent', 'j2me'];
   var HOME_FIRST_PAGE = 16;
