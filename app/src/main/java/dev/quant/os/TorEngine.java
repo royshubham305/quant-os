@@ -111,8 +111,7 @@ public final class TorEngine {
             ServiceWorkerController.getInstance().setServiceWorkerClient(new ServiceWorkerClient() {
                 @Override
                 public WebResourceResponse shouldInterceptRequest(WebResourceRequest req) {
-                    String host = req.getUrl() == null ? null : req.getUrl().getHost();
-                    if (routed() && !AdBlock.blocked(host)) return null;
+                    if (routed() && req.getUrl() != null && !AdBlock.blocks(req)) return null;
                     /* An error, not the held-off page: a worker may cache a 200. */
                     Map<String, String> headers = new HashMap<>();
                     headers.put("Cache-Control", "no-store");

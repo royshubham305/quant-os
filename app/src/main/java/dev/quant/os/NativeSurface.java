@@ -162,13 +162,15 @@ class NativeSurface extends FrameLayout {
                 Uri u = req.getUrl();
                 if (u == null) return null;
                 String host = u.getHost();
-                if (host != null && AdBlock.blocked(host)) {
-                    Map<String, String> headers = new HashMap<>();
-                    headers.put("Cache-Control", "no-store");
-                    event("{\"type\":\"blocked\",\"rule\":\"" + esc(host) + "\"}");
-                    return new WebResourceResponse("text/plain", "utf-8", 204,
-                            "Blocked by Quant", headers,
-                            new ByteArrayInputStream(new byte[0]));
+                if (req.isForMainFrame()) {
+                    AdBlock.onPage(u.toString());
+                } else if (AdBlock.blocks(req)) {
+                    Map<String, Object> m = new HashMap<>();
+                    m.put("type", "blocked");
+                    m.put("rule", host == null ? "" : host);
+                    m.put("url", u.toString());
+                    event(json(m));
+                    return AdBlock.answer();
                 }
                 String scheme = u.getScheme() == null ? "" : u.getScheme().toLowerCase();
                 if (("http".equals(scheme) || "https".equals(scheme)) && !TorEngine.routed()) {
@@ -191,9 +193,13 @@ class NativeSurface extends FrameLayout {
                         TorEngine.showHeldOff(v);
                         return true;
                     }
-                    String host = u.getHost();
-                    if (host != null && AdBlock.blocked(host)) {
-                        blockedPage(u.toString(), host);
+                    boolean byUser = req.hasGesture()
+                            && !(Build.VERSION.SDK_INT >= 24 && req.isRedirect());
+                    if (req.isForMainFrame() && AdBlock.blocksJump(u.toString(), byUser)) {
+                        String host = u.getHost() == null ? "" : u.getHost();
+                        event("{\"type\":\"blocked\",\"rule\":\"" + esc(host) + "\"}");
+                        /* A page that jumps to an ad by itself just stays where it is. */
+                        if (byUser) blockedPage(u.toString(), host);
                         return true;
                     }
                     /* The engine performs this navigation itself, so the identity
@@ -221,10 +227,17 @@ class NativeSurface extends FrameLayout {
                 m.put("type", "start");
                 m.put("url", url == null ? "" : url);
                 event(json(m));
+                hideAds(v, url);
+            }
+
+            @Override
+            public void onPageCommitVisible(WebView v, String url) {
+                hideAds(v, url);
             }
 
             @Override
             public void onPageFinished(WebView v, String url) {
+                hideAds(v, url);
                 Map<String, Object> m = new HashMap<>();
                 m.put("type", "url");
                 m.put("url", url == null ? "" : url);
@@ -364,13 +377,8 @@ class NativeSurface extends FrameLayout {
 
     void load(String url) {
         if (url == null || url.isEmpty()) return;
-        String host = Uri.parse(url).getHost();
-        if (host != null && AdBlock.blocked(host)) {
-            loaded = url;
-            renderer = "ok";
-            blockedPage(url, host);
-            return;
-        }
+        /* The OS page has already checked this address, and "Load anyway" must work. */
+        AdBlock.onPage(url);
         loaded = url;
         renderer = "ok";
         if (!TorEngine.routed()) {
@@ -482,6 +490,32 @@ class NativeSurface extends FrameLayout {
                 + "</div></body>";
         loaded = url;
         web.loadDataWithBaseURL(null, html, "text/html", "utf-8", null);
+    }
+
+    /* Marks a document that has the style sheet; random, so it cannot clash. */
+    private final String sheetMark = "_" + Long.toString(new java.security.SecureRandom().nextLong() >>> 1, 36);
+
+    /** Hide the ad boxes that are part of the page itself. The style sheet is
+        big, so ask first whether this document already has it. */
+    private void hideAds(final WebView v, String url) {
+        if (url == null || !url.startsWith("http")) return;
+        final String host = Uri.parse(url).getHost();
+        if (host == null || AdBlock.offFor(host.toLowerCase(java.util.Locale.ROOT))) return;
+        v.evaluateJavascript("window['" + sheetMark + "']?1:location.hostname", new ValueCallback<String>() {
+            @Override
+            public void onReceiveValue(String at) {
+                /* Another document may have taken over in between. */
+                if (!("\"" + host + "\"").equalsIgnoreCase(at)) return;
+                String css = AdBlock.css(host);
+                if (css.isEmpty()) return;
+                v.evaluateJavascript("(function(c,k){if(window[k])return;Object.defineProperty(window,k,{value:1});"
+                        + "try{var s=new CSSStyleSheet();s.replaceSync(c);"
+                        + "document.adoptedStyleSheets=[].concat.apply([],[Array.from(document.adoptedStyleSheets),s])}"
+                        + "catch(e){var t=document.createElement('style');t.textContent=c;"
+                        + "(document.head||document.documentElement).appendChild(t)}})("
+                        + org.json.JSONObject.quote(css) + ",'" + sheetMark + "')", null);
+            }
+        });
     }
 
     private void event(String json) {

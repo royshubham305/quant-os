@@ -38,13 +38,6 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-
-        <activity
-            android:name=".BrowserActivity"
-            android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
-            android:exported="false"
-            android:theme="@style/Theme.Quant"
-            android:windowSoftInputMode="adjustResize" />
     </application>
 
 </manifest>

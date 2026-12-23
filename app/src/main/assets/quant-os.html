@@ -13,7 +13,7 @@
     try {
       if (name === 'identity') { n.identity(t, args[0]); return; }
       if (name === 'surfaceState') return String(n.surfaceState(t));
-      if (name === 'openInApp') return n.openInApp(t, args[0]) === true;
+      if (name === 'filters') return Number(n.filters(t, args[0]));
       if (name === 'saveFile') return n.saveFile(t, args[0], args[1], args[2]) === true;
       if (name === 'secretSet') return n.secretSet(t, args[0], args[1]) === true;
       if (name === 'secretGet') return String(n.secretGet(t, args[0]));
@@ -26,7 +26,7 @@
           name === 'torNewIdentity') return String(n[name](t));
       n[name](t);
     } catch (e) {
-      return name === 'surfaceState' ? '' : (name === 'openInApp' || name === 'saveFile' || name === 'secretSet') ? false : undefined;
+      return name === 'surfaceState' ? '' : name === 'filters' ? -1 : (name === 'saveFile' || name === 'secretSet') ? false : undefined;
     }
   }
   function fwd(name) { return function () { return call(name, arguments); }; }
@@ -34,7 +34,7 @@
     show: fwd('show'), bounds: fwd('bounds'), load: fwd('load'), hide: fwd('hide'),
     reload: fwd('reload'), stop: fwd('stop'), reset: fwd('reset'), identity: fwd('identity'),
     viewMode: fwd('viewMode'),
-    surfaceState: fwd('surfaceState'), openInApp: fwd('openInApp'), saveFile: fwd('saveFile'),
+    surfaceState: fwd('surfaceState'), filters: fwd('filters'), saveFile: fwd('saveFile'),
     secretSet: fwd('secretSet'), secretGet: fwd('secretGet'),
     torStatus: fwd('torStatus'), torStart: fwd('torStart'), torStop: fwd('torStop'),
     torProbe: fwd('torProbe'), torNewIdentity: fwd('torNewIdentity')
@@ -6665,7 +6665,7 @@ html[data-theme] body.lowpower .launcher,html[data-theme] body.lowpower .cc-scri
     replaced: 0, params: 0, hidden: 0, uncloaked: 0 };
   var _index = null;
   var _compiled = { compiles: 0, ms: 0, fp: '', rules: 0, at: 0, reason: '' };
-  var _native = { status: null, agreement: null, chunks: 0, pushedAt: 0, level: null };
+  var _native = { ok: false, rules: 0 };
   var _uncloakCache = {};        /* host -> {at, state, chain, final, result} */
   var UNCLOAK_TTL = 600000;      /* 10 minutes, §11 */
   var UNCLOAK_MAX = 2000;
@@ -6755,6 +6755,7 @@ html[data-theme] body.lowpower .launcher,html[data-theme] body.lowpower .cc-scri
       performance.now() : Date.now();
     var parsed = E.parse(text, {});
     var idx = E.compile(parsed, {});
+    nativeSync();
     var t1 = (typeof performance !== 'undefined' && performance.now) ?
       performance.now() : Date.now();
     _index = idx;
@@ -6826,6 +6827,7 @@ html[data-theme] body.lowpower .launcher,html[data-theme] body.lowpower .cc-scri
     rec.lastAt = Date.now();
     all[root] = rec;
     storeSet('shields', all);
+    nativeSync();
     return rec;
   }
 
@@ -6854,7 +6856,7 @@ html[data-theme] body.lowpower .launcher,html[data-theme] body.lowpower .cc-scri
     if (l === 'off') { setEnabled(false); return 'off'; }
     settingSet('adblockLevel', l === 'aggressive' ? 'aggressive' : 'standard');
     if (!enabled()) setEnabled(true);
-    nativeLevel();          /* §13.6 — the WebViews follow the panel */
+    nativeSync();
     emit('adblock', stats);
     return level();
   }
@@ -6863,7 +6865,7 @@ html[data-theme] body.lowpower .launcher,html[data-theme] body.lowpower .cc-scri
     settingSet('adblock', !!on);
     if (Q.applySettings) { try { Q.applySettings(); } catch (e) {} }
     if (Q.net && Q.net.syncEtc) { try { Q.net.syncEtc(); } catch (e) {} }
-    nativeLevel();          /* 'off' is a level as far as §13.6 is concerned */
+    nativeSync();
     emit('adblock', stats);
     return enabled();
   }
@@ -7183,78 +7185,29 @@ html[data-theme] body.lowpower .launcher,html[data-theme] body.lowpower .cc-scri
   }
 
   /* ------------------------------------------------------------------
-   * native handoff (§6.2): canonical text in ~8 KB chunks
+   * native handoff: in the APK the page view has its own engine with the full
+   * EasyList and EasyPrivacy (Filters.java). It gets what only this side knows:
+   * the level, the sites that are switched off, and the user's own rules.
    * ------------------------------------------------------------------ */
-  function splitChunks(text, size) {
-    var out = [], i = 0;
-    while (i < text.length) {
-      var end = Math.min(i + size, text.length);
-      if (end < text.length) {
-        var nl = text.lastIndexOf('\n', end);
-        if (nl > i) end = nl + 1;
-      }
-      out.push(text.slice(i, end));
-      i = end;
-    }
-    return out;
-  }
-
+  var syncTimer = 0;
   function nativePush() {
-    if (!_index) compileIndex('native push');
     var bridge = root.QuantNative;
-    var text = _index.canonical;
-    if (!bridge || typeof bridge.filterChunk !== 'function') {
-      return { ok: false, fp: _index.fp, chunks: 0,
-        error: 'native bridge not available in this build' };
-    }
-    var chunks = splitChunks(text, 8192);
-    try {
-      for (var i = 0; i < chunks.length; i++) {
-        bridge.filterChunk(i, chunks.length, chunks[i]);
-      }
-      bridge.filterCommit(_index.fp, _index.stats.rules);
-      nativeLevel();
-      var st = null;
-      try { st = JSON.parse(bridge.filterStatus()); } catch (e2) { st = null; }
-      _native.status = st;
-      _native.chunks = chunks.length;
-      _native.pushedAt = Date.now();
-      var agree = !!(st && st.fp === _index.fp);
-      _native.agreement = { agree: agree, js: _index.fp,
-        native: st ? st.fp || null : null };
-      return { ok: agree, fp: _index.fp, chunks: chunks.length,
-        error: agree ? null : 'native reported a different fingerprint' };
-    } catch (e3) {
-      return { ok: false, fp: _index.fp, chunks: chunks.length,
-        error: 'native handoff failed: ' + (e3 && e3.message ? e3.message : e3) };
-    }
+    if (!bridge || typeof bridge.filters !== 'function') return { ok: false, error: 'native bridge not available in this build' };
+    var all = shieldAll(), off = [], k;
+    for (k in all) if (Object.prototype.hasOwnProperty.call(all, k) && all[k].off) off.push(k);
+    var n = bridge.filters(JSON.stringify({ level: level(), off: off,
+      rules: custom().concat(imports().map(function (i) { return i.text; })).join('\n') }));
+    _native = { ok: n >= 0, rules: n };
+    /* 0: the phone is still reading the lists. Ask again for the number. */
+    if (n === 0) nativeSync(3000);
+    return _native;
   }
-
-  function nativeAgreement() {
-    if (_native.agreement) return _native.agreement;
-    return { agree: false, js: _index ? _index.fp : null, native: null };
+  function nativeSync(ms) {
+    if (!root.QuantNative) return;
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(function () { try { nativePush(); } catch (e) {} }, ms || 0);
   }
-
-  /**
-   * Push the §9 cosmetic level to the native views (§13.6). The WebViews apply
-   * it to every document they start, so the panel and the pages can never
-   * disagree about what is being hidden. The last answer is kept, including a
-   * refusal — never retried silently, and readable through
-   * `Q.adblock.nativeLevel()`.
-   */
-  function nativeLevel() {
-    var bridge = root.QuantNative;
-    var want = level();
-    if (!bridge || typeof bridge.filterLevel !== 'function') {
-      _native.level = { want: want, accepted: null, at: Date.now(),
-        error: 'native bridge not available in this build' };
-      return _native.level;
-    }
-    var accepted = false;
-    try { accepted = bridge.filterLevel(want) === true; } catch (e) { accepted = false; }
-    _native.level = { want: want, accepted: accepted, at: Date.now() };
-    return _native.level;
-  }
+  function nativeRules() { return _native.rules; }
 
   /* ------------------------------------------------------------------
    * uncloaking (§11) — aggressive level only, DoH JSON API
@@ -7367,23 +7320,11 @@ html[data-theme] body.lowpower .launcher,html[data-theme] body.lowpower .cc-scri
   /* ------------------------------------------------------------------
    * public API (§1 + §2b)
    * ------------------------------------------------------------------ */
-  /* 1.7.1: the APK's rule cache is filled by the page, and nothing called
-     nativePush() outside the shields panel — so a fresh install had NO corpus
-     at all and the native request filter matched nothing. One push at boot,
-     deferred so the first paint is not delayed; cheap because it happens once
-     and the bridge only writes when the fingerprint changed. */
-  function nativeBoot() {
-    if (!root.QuantNative || typeof root.QuantNative.filterChunk !== 'function') return;
-    setTimeout(function () {
-      try { nativePush(); } catch (e) {}
-    }, 400);
-  }
-
   function init() {
     load();
     migrateCustom();
     if (!_index) compileIndex('init');
-    nativeBoot();
+    nativeSync(400);
     return _compiled;
   }
 
@@ -7420,8 +7361,7 @@ html[data-theme] body.lowpower .launcher,html[data-theme] body.lowpower .cc-scri
     recompile: recompile,
     importList: importList,
     nativePush: nativePush,
-    nativeAgreement: nativeAgreement,
-    nativeLevel: nativeLevel,
+    nativeRules: nativeRules,
     uncloak: uncloak,
     stats: stats
   };
@@ -9523,15 +9463,6 @@ html[data-theme] body.lowpower .launcher,html[data-theme] body.lowpower .cc-scri
 
   Q.nativeView = {
     available: function () { return !!iface(); },
-
-    /* The shell's own full-screen browser window (BrowserActivity). Present
-       from the 1.4 shell on; false means "this shell cannot do it", so the
-       caller picks an honest fallback instead of failing silently. */
-    openInApp: function (url) {
-      var api = iface();
-      if (!api || typeof api.openInApp !== 'function') return false;
-      try { return api.openInApp(String(url)) === true; } catch (e) { return false; }
-    },
 
     state: state,
 
@@ -25198,51 +25129,32 @@ html[data-theme] body.lowpower .launcher,html[data-theme] body.lowpower .cc-scri
     { name: 'DuckDuckGo', url: 'https://duckduckgo.com', note: 'duckduckgo.com' }
   ];
 
-  /* R1 — "open this in a browser" must stay inside the OS.
-   *
-   * Inside the APK the shell answers both custom schemes with its own
-   * BrowserActivity: a full-screen WebView that carries the shell's identity,
-   * ad filter and Tor policy. Nothing here may hand a URL to Chrome, so this
-   * module never calls window.open and never navigates to an http: address of
-   * its own — it only ever says "quant-open:" / "quant-browse:" and the
-   * shell's own window does the rest. "Open in another app" is a separate,
-   * explicitly labelled action inside that window's menu (native lane), never
-   * the answer to a button in a Web tab and never the fallback for a failed
-   * embed.
-   *
-   * The plain web build genuinely has no in-app window: the only thing it can
-   * do is ask the browser the page is running in for a new tab, so the copy
-   * says "host browser" instead of pretending otherwise.
-   *
-   * Both return a short, true description of what they did, for callers (and
-   * gates) that need to show it.
-   */
+  /* Web addresses stay inside the OS. In the APK everything opens in the Web
+     app, never in Chrome, which would not use Tor. The plain web build can only
+     ask the browser it runs in for a new tab, and its buttons say so. */
   function inApkShell() {
     return location.hostname === 'appassets.androidplatform.net';
   }
 
-  function handOff(scheme, url) {
-    try { location.href = scheme + ':' + url; return true; } catch (e) { return false; }
-  }
+  function extLabel() { return 'Open in host browser'; }
 
-  /* What the buttons that call openRealBrowser must be labelled: written from
-     what the code above actually does on this build, never from hope. */
-  function extLabel() { return inApkShell() ? 'OS browser window' : 'Open in host browser'; }
+  /* Every web address opens in the Web app, in a tab of its own. */
+  Q.openWeb = function (url) {
+    url = String(url || '');
+    if (!/^https?:/i.test(url)) return '';
+    var open = null;
+    Object.keys(Q.wm.wins).forEach(function (k) { if (Q.wm.wins[k].appId === 'browser') open = Q.wm.wins[k]; });
+    if (open && open.onArg) {
+      if (open.minimized) Q.wm.restore(open); else Q.wm.focus(open);
+      open.onArg(url);
+    } else Q.launch('browser', url);
+    return 'web-app';
+  };
 
-  /* The same truth as a sentence, for prose that has to name the thing. */
-  function extSentence() {
-    return inApkShell() ? 'open it in the OS browser window'
-                        : 'open it in the real browser (the one this page runs in)';
-  }
-
-  Q.openExternal = function (url) {
+  Q.openExternal = Q.openRealBrowser = function (url) {
     url = String(url || '');
     if (!url) return '';
-    if (inApkShell()) {
-      /* The shell's own browser window, never Chrome: it carries the same
-         identity, blocklist and cookie policy (contract R1). */
-      return handOff('quant-browse', url) ? 'in-app:quant-browse' : '';
-    }
+    if (inApkShell()) return Q.openWeb(url);
     var a = document.createElement('a');
     a.href = url;
     a.target = '_blank';
@@ -25252,17 +25164,6 @@ html[data-theme] body.lowpower .launcher,html[data-theme] body.lowpower .cc-scri
     a.remove();
     return 'host-tab';
   };
-
-  Q.openRealBrowser = function (url) {
-    url = String(url || '');
-    if (!url) return '';
-    if (inApkShell()) {
-      /* The APK opens its own full WebView activity with request filtering. */
-      return handOff('quant-browse', url) ? 'in-app:quant-browse' : '';
-    }
-    return Q.openExternal(url);
-  };
-
 
   function hostOfUrl(u) {
     try { return new URL(u).host.replace(/^www\./, ''); } catch (e) { return String(u || ''); }
@@ -25377,7 +25278,7 @@ html[data-theme] body.lowpower .launcher,html[data-theme] body.lowpower .cc-scri
               '</div>'
             : '') +
           '<div class="bm-list">' + row('b-star', 'star', 'Add to Favourites') + row('b-reader', 'text', 'Read text version') +
-            row('b-shield2', 'shield', 'Shields') + row('b-ext', 'open', extLabel()) + '</div>' +
+            row('b-shield2', 'shield', 'Shields') + (inApkShell() ? '' : row('b-ext', 'open', extLabel())) + '</div>' +
         '</div>' +
         '<div class="bover" id="bover" role="dialog" aria-label="Tabs" hidden>' +
           '<div class="bo-grid" id="bo-grid"></div>' +
@@ -25536,7 +25437,6 @@ html[data-theme] body.lowpower .launcher,html[data-theme] body.lowpower .cc-scri
     function pageStatus(t) {
       var h = hostOf(t.url);
       if (t.mode === 'native') return t.verified ? 'Native view \u00b7 ' + h : 'Checking page surface \u00b7 ' + h;
-      if (t.mode === 'inapp') return 'OS browser window \u00b7 ' + h;
       if (t.mode === 'native-error') return 'Page could not be shown \u00b7 ' + h;
       if (t.mode === 'lite') return 'Reader \u00b7 ' + h;
       if (t.mode === 'block') return 'Blocked \u00b7 ' + h;
@@ -25658,7 +25558,7 @@ html[data-theme] body.lowpower .launcher,html[data-theme] body.lowpower .cc-scri
           '<div class="bb-actions">' +
             '<button class="tb-text primary" data-allow type="button">Load anyway</button>' +
             '<button class="tb-text" data-reader type="button">Read text version</button>' +
-            '<button class="tb-text" data-ext type="button">' + extLabel() + '</button>' +
+            '<button class="tb-text" data-ext type="button"' + (inApkShell() ? ' hidden' : '') + '>' + extLabel() + '</button>' +
           '</div>' +
         '</div>';
       status('Blocked · ' + hostOf(url));
@@ -25695,7 +25595,7 @@ html[data-theme] body.lowpower .launcher,html[data-theme] body.lowpower .cc-scri
         '<div class="litedoc">' +
           '<div class="litehead"><span class="lh-t">Text view · ' + Q.esc(hostOf(url)) + '</span>' +
             '<button class="linkbtn" data-page type="button">Page</button>' +
-            '<button class="linkbtn" data-ext type="button">' + extLabel() + '</button>' +
+            '<button class="linkbtn" data-ext type="button"' + (inApkShell() ? ' hidden' : '') + '>' + extLabel() + '</button>' +
             '<button class="linkbtn" data-close type="button">Close</button></div>' +
           '<div class="litebody" id="litebody"><div class="lite-load">Fetching a readable copy…</div></div>' +
         '</div>';
@@ -25778,7 +25678,7 @@ html[data-theme] body.lowpower .launcher,html[data-theme] body.lowpower .cc-scri
       }).catch(function (e) {
         if (!document.body.contains(bodyEl)) return;
         bodyEl.innerHTML = '<div class="lite-error"><b>Reader could not fetch this page</b><p>' + Q.esc(e.message) + '</p>' +
-          '<p>Try the page directly, or ' + Q.esc(extSentence()) + '.</p></div>';
+          '<p>Try the page directly' + (inApkShell() ? '' : ', or open it in the browser this page runs in') + '.</p></div>';
       });
       updateButtons();
       renderTabs();
@@ -25874,34 +25774,9 @@ html[data-theme] body.lowpower .launcher,html[data-theme] body.lowpower .cc-scri
     }
 
     function escalate(tab, url, problem) {
-      if (tab.mode === 'inapp') return;   /* never twice for the same attempt */
-      tab.mode = 'inapp';
-      tab.verified = false;
       Q.nativeView.hide();
-      /* Once, and only once: the tick that calls us stops here (stopProbe) and
-         mode "inapp" is outside paneShouldShow, so no second attempt can start
-         by itself. openInApp first; an older shell has no such method, and
-         inside the APK quant-browse: is answered by the same OS window. */
-      var shown = Q.nativeView.openInApp(url);
-      if (!shown && inApkShell()) shown = handOff('quant-browse', url);
-      tab.page.innerHTML =
-        '<div class="bnative bn-inapp">' +
-          '<div class="bn-in">' +
-            '<div class="bn-t">' + (shown ? 'Opened in the OS browser window' : 'The page is not visible here') + '</div>' +
-            '<div class="bn-s">' + Q.esc(hostOf(url)) + ' — this window cannot composite a page inside it on this device (' +
-              Q.esc(problem) + '), so ' + (shown
-                ? 'the OS opened the site in its own browser window. Nothing was handed to another app.'
-                : 'the page was not opened anywhere. This build has no in-OS browser window to open it in; the text version below still works.') +
-            '</div>' +
-            '<div class="bf-actions">' +
-              '<button class="tb-text primary" data-backtab type="button">Back to this tab</button>' +
-              '<button class="tb-text" data-reader type="button">Read text version</button>' +
-            '</div>' +
-          '</div>' +
-        '</div>';
-      tab.page.querySelector('[data-backtab]').addEventListener('click', function () { restoreView(); });
-      tab.page.querySelector('[data-reader]').addEventListener('click', function () { readerPage(tab, url); });
-      if (tab.id === active) status(shown ? 'OS browser window · ' + hostOf(url) : 'Surface not visible · ' + hostOf(url));
+      nativeError(tab, url, problem);
+      if (tab.id === active) status('Page not visible · ' + hostOf(url));
       renderTabs();
     }
 
@@ -26147,7 +26022,7 @@ html[data-theme] body.lowpower .launcher,html[data-theme] body.lowpower .cc-scri
           'tab in the browser you are reading this in.</div>' +
         '<div class="bf-actions">' +
           '<button class="tb-text primary" data-reader type="button">Read text version</button>' +
-          '<button class="tb-text" data-ext type="button">' + extLabel() + '</button>' +
+          '<button class="tb-text" data-ext type="button"' + (inApkShell() ? ' hidden' : '') + '>' + extLabel() + '</button>' +
           '<button class="tb-text" data-retry type="button">Retry</button>' +
           '<button class="tb-text" data-dismiss type="button">Dismiss</button>' +
         '</div>';
@@ -26248,14 +26123,10 @@ html[data-theme] body.lowpower .launcher,html[data-theme] body.lowpower .cc-scri
       if (Q.adblockShields) Q.adblockShields.open(hostOf(t.url));
       else Q.toast('Shields panel is not loaded in this build');
     }
-    body.querySelector('#b-ext').addEventListener('click', function () {
+    var ext = body.querySelector('#b-ext');
+    if (ext) ext.addEventListener('click', function () {
       var t = current();
-      if (!t || !t.url) { Q.toast('Enter an address first'); return; }
-      /* R1/R4: inside the APK this is the OS's own browser window; on a web
-         build it is genuinely the browser around this page. Say what happened. */
-      var how = Q.openRealBrowser(t.url);
-      if (how === 'host-tab') Q.toast('The browser this page runs in opened a new tab');
-      else if (how) Q.toast('Opened in the OS browser window', 'ok');
+      if (t && t.url && Q.openRealBrowser(t.url)) Q.toast('The browser this page runs in opened a new tab');
     });
     body.querySelector('#b-star').addEventListener('click', function () {
       var t = current();
@@ -26285,6 +26156,13 @@ html[data-theme] body.lowpower .launcher,html[data-theme] body.lowpower .cc-scri
       if (e.key === 'Escape') urlEl.blur();
     });
 
+    /* An address from elsewhere in the OS gets a tab, or the empty one. */
+    win.onArg = function (url) {
+      if (typeof url !== 'string') return;
+      var t = current();
+      closeSheets();
+      if (t && !t.url) go(t, url); else newTab(url);
+    };
     newTab();
   }
 
@@ -26378,8 +26256,8 @@ html[data-theme] body.lowpower .launcher,html[data-theme] body.lowpower .cc-scri
         '<div class="qzb-shields-row">' +
           '<div><b>Blocking level</b>' +
             '<div class="qzb-shields-sub">' + (A.level() === 'aggressive'
-              ? 'Aggressive — procedural cosmetic selectors also run.'
-              : 'Standard — generic and specific CSS hides, no procedural selectors.') + '</div></div>' +
+              ? 'Aggressive — also blocks everything that other sites embed as a frame. Videos and captchas from other sites may stop working.'
+              : 'Standard — blocks ads and trackers, and hides empty ad boxes.') + '</div></div>' +
           '<div class="qzb-level">' +
             '<button data-level="standard"' + (A.level() !== 'aggressive' ? ' class="on"' : '') + ' type="button">Standard</button>' +
             '<button data-level="aggressive"' + (A.level() === 'aggressive' ? ' class="on"' : '') + ' type="button">Aggressive</button>' +
@@ -26398,10 +26276,9 @@ html[data-theme] body.lowpower .launcher,html[data-theme] body.lowpower .cc-scri
             ' use syntax this engine does not implement; they are counted and skipped, never silently dropped.</div>'
           : '') +
 
-        '<div class="note">Web build limits, stated plainly: this page cannot inject CSS into a cross-origin iframe, ' +
-        'so "elements hidden" counts only documents this OS renders itself (Reader). The hidden count shows — when nothing ' +
-        'was measured here. Root-domain decisions use a curated plus heuristic registrable-root table, not the full Public Suffix List. ' +
-        'In the Android build the native filter sees every WebView request instead.</div>' +
+        '<div class="note">' + (A.nativeRules()
+          ? A.nativeRules().toLocaleString('en') + ' rules in use, from EasyList, EasyPrivacy and your own. They are part of the app, so nothing is downloaded. Changes apply when the page is loaded again.'
+          : 'In a normal browser this page cannot look inside other sites, so only the short built-in list is used and hidden elements are counted only in the text view.') + '</div>' +
 
         '<div class="modal-actions">' +
           '<button class="tb-text" data-cancel type="button">Close</button>' +

@@ -29,9 +29,9 @@ It also blocks ads and trackers, gives the whole system one identity, and runs o
 ## What it can do
 
 - **Tor inside the app.** Bundled libtor 0.4.9.17 starts inside Quant OS. Every WebView request and every network tool in the system goes to its SOCKS port. While Tor is not connected, requests are refused. There is no VPN service, so other apps on the phone are not routed.
-- **Ads and trackers blocked early.** A blocklist of 139 hosts is checked on both browser surfaces before a request is made. The Web app also has a Shields panel with a count for each site and an unhide list.
+- **Ads and trackers blocked early.** The full EasyList and EasyPrivacy lists, about 138,000 rules, are part of the app. Requests are stopped before they leave the phone, empty ad boxes are hidden, and pages cannot jump to an ad by themselves. The Shields panel shows a count for each site, turns blocking off for one site, and has a stricter level. YouTube's own video ads come from the same servers as the videos, so they are not blocked.
 - **One identity for the whole system.** Browser personas with user agent and client hints, editable hostname, MAC and private IP, cookie rules for each site, and a virtual egress address that changes when you rotate or burn the identity.
-- **Two browsers.** A page surface inside the system window, and a full screen browser inside the app. Both can render as Desktop or Mobile, and both support HTML5 video in full screen.
+- **One browser.** The Web app has tabs, favourites, a text view, desktop and mobile sites, and HTML5 video in full screen. Every link in the system opens there.
 - **Apps built in.** J2ME games, Files, Editor, Terminal, Notes, Music, Weather, Camera, Photos, Clock, Calendar, Calculator, and Settings.
 - **Internet switch in the notification shade.** One button turns Tor, and so the internet, on or off. You do not need to open the app first.
 
@@ -66,7 +66,7 @@ The shell follows iOS. On a phone there are paged home screens, a four-app dock,
 
 This is the part that matters most, so here it is plainly.
 
-- While Tor is off or still starting, every http and https page and subresource is blocked, in the shell and in both browsers. You see a Tor is not running page instead of the site. Pages open only after Tor has finished starting and Android confirms the proxy is in place.
+- While Tor is off or still starting, every http and https page and subresource is blocked, in the shell and in the browser. You see a Tor is not running page instead of the site. Pages open only after Tor has finished starting and Android confirms the proxy is in place.
 - Network tools refuse too. Test, DNS lookup, Ping, Speed test, curl and wget, Weather, Maps, the reader, and the agent network tools all answer with one message, internet is off while Tor is off.
 - While Tor is not up, the WebView proxy points at a dead end. It is never cleared, so WebSockets and service workers cannot fall back to your direct connection. If Tor stops or dies, open pages are closed, and they reopen when Tor is back.
 - Web links never open in the phone's own browser, because that would skip Tor.
@@ -100,14 +100,11 @@ Quant OS tries to make every site see the same made up identity, and nothing abo
 
 ## Browsers
 
-| Surface | What it is |
-| --- | --- |
-| Web app page surface | A page inside the Quant OS window. Desktop and Mobile switch in its chrome, APK only. |
-| Full screen in app browser | A browser that fills the screen. It always renders in Mobile mode, so sites fit a phone screen. |
+The Web app is the only browser. Its page menu switches between the desktop and the mobile site. Earlier versions also had a separate full screen browser; it is now part of the Web app.
 
 Desktop mode uses the desktop user agent from your persona, with a wide viewport. Mobile mode uses the mobile user agent, with a device width viewport, and reloads the page. Your choice is remembered across launches.
 
-Video full screen works in both browsers in 1.9.7. The video fills the whole screen, the system chrome and status bars step aside, and Back, or the exit button in the page, brings you back.
+Video full screen works. The video fills the whole screen, the system chrome and status bars step aside, and Back, or the exit button in the page, brings you back.
 
 ## Notification switch
 
@@ -118,6 +115,8 @@ The button opens the app and switches Tor through the system page itself, so the
 On Android 13 and above, the app asks once for notification permission. If you say no, the shortcut is absent and nothing else changes. The notification goes away when the app closes, because Tor dies with it.
 
 ## Build
+
+The ad lists are a snapshot. Run `adblock/update.sh` before a release to refresh them.
 
 The Java machine and the phone library for J2ME games are in `j2me/`. After changing them, run `j2me/build.sh`; it puts them into `quant-os.html`. The app build itself does not need this step.
 
@@ -152,12 +151,11 @@ Code package is `dev.quant.os`. The install ID, the applicationId, is `dev.quart
 Version 1.9.7, versionCode 197, minSdk 23, target and compile SDK 34.
 
 ```text
-app/src/main/AndroidManifest.xml                    Package, permissions, both activities
+app/src/main/AndroidManifest.xml                    Package, permissions, the activity
 app/src/main/java/dev/quant/os/MainActivity.java    Shell, asset origin, identity store
 app/src/main/java/dev/quant/os/NativeSurface.java   Native WebView surface for the browser app
-app/src/main/java/dev/quant/os/BrowserActivity.java Full in app browser, quant-browse links
-app/src/main/java/dev/quant/os/AdBlock.java         Static host blocklist
-app/src/main/java/dev/quant/os/Handoff.java         quant-open and quant-browse URL parsing
+app/src/main/java/dev/quant/os/AdBlock.java         Ad blocker settings and decisions
+app/src/main/java/dev/quant/os/Filters.java         Reads and matches EasyList rules
 app/src/main/java/dev/quant/os/TorEngine.java       Runs libtor, control port, exit probe
 app/src/main/java/dev/quant/os/TorGate.java         Decides when pages may use the network
 app/src/main/java/dev/quant/os/WebViewProxy.java    Points every WebView at Tor, or at a dead end
@@ -166,8 +164,9 @@ app/src/main/java/org/torproject/jni/TorService.java JNI holder for libtor, fixe
 app/src/main/jniLibs/                               libtor.so, arm64-v8a and x86_64
 app/src/main/assets/quant-os.html                   The system bundle
 app/src/main/assets/harden.js                       Page hardening at document start
+app/src/main/assets/blocklist.txt                   EasyList and EasyPrivacy, made by adblock/update.sh
 app/src/main/res/                                   Launcher icons, theme, boot colour, app name
-app/src/test/java/dev/quant/os/AdBlockTest.java     Unit test for the blocklist
+app/src/test/java/dev/quant/os/AdBlockTest.java     Unit tests for the ad blocker
 app/src/test/java/dev/quant/os/TorGateTest.java     Unit test for the Tor gate
 docs/BUILD-VERIFICATION.md                          What was actually built and checked
 docs/screenshots/                                   README screenshots
@@ -179,7 +178,6 @@ docs/screenshots/                                   README screenshots
 - `assets/quant-os.html` has md5 `ba41c7ad82adc022bb1344a1e0d18fff`. Since 1.9.1 this file is the APK build, not a byte copy of the web edition. The APK replaces the `__QZ_TOKEN__` marker with a random token on every launch. Put the same file on a web server and the bridge stays dormant.
 - Native bridge. The page calls `window.QuantNative`, which forwards to the Java object `__QzNative` with the launch token as the first argument. Every Java method checks the token. A third party iframe can reach the object but not the token, so its calls are ignored.
 - Files. The Save and Download buttons write to the public Downloads folder through MediaStore on Android 10 and above. Below Android 10 they write to the app own external Downloads folder, which needs no storage permission.
-- `BrowserActivity` and `AdBlock` were rebuilt from the 1.3.1 APK bytecode, because those two source files were not in the surviving source snapshot. Their behaviour matches the shipped app, toolbar, ad block interception, downloads, file and camera hand offs, and immersive mode. Decompiler artifacts were corrected, and the blocklist was checked host by host against the original 139 entries.
 
 ## Verification
 
@@ -199,5 +197,6 @@ Bundled parts keep their own licenses.
 
 - libtor 0.4.9.17, in `jniLibs/libtor.so`. BSD-3-Clause, The Tor Project.
 - `org.torproject.jni.TorService`, the JNI holder. Follows libtor BSD-3-Clause.
+- EasyList and EasyPrivacy, in `assets/blocklist.txt`. GPL-3.0-or-later or CC BY-SA 3.0-or-later, [the EasyList authors](https://easylist.to/).
 - androidx.webkit 1.13.0. Apache-2.0, The Android Open Source Project.
 - JUnit 4.13.2, unit tests only. Eclipse Public License 1.0.

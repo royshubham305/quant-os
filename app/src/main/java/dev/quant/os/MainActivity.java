@@ -488,6 +488,7 @@ public class MainActivity extends Activity {
         SiteData.init(this);
         TorEngine.guard();
         Identity.loadHarden(this);
+        AdBlock.load(getApplicationContext());
         if (BuildConfig.DEBUG || BuildConfig.TEST_COPY) {
             WebView.setWebContentsDebuggingEnabled(true);
         }
@@ -629,31 +630,9 @@ public class MainActivity extends Activity {
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
                 Uri u = req.getUrl();
                 if (u == null) return true;
-                String scheme = u.getScheme() == null ? "" : u.getScheme().toLowerCase();
-                if ("quant-open".equals(scheme) || "quant-browse".equals(scheme)) {
-                    // The OS asks the shell to open a URL (quant-open) or to open it
-                    // in the full in-app browser (quant-browse). Web addresses
-                    // always stay in the app, behind the Tor gate.
-                    // Only the top document may do this: a third-party iframe
-                    // must not be able to open windows on its own.
-                    if (!req.isForMainFrame()) return true;
-                    String target = Handoff.target(u);
-                    if (target.isEmpty()) return true;
-                    if ("quant-browse".equals(scheme)) {
-                        try {
-                            startActivity(new Intent(MainActivity.this, BrowserActivity.class)
-                                    .putExtra("url", target));
-                        } catch (Exception e) {
-                            openExternally(Uri.parse(target));
-                        }
-                    } else {
-                        openExternally(Uri.parse(target));
-                    }
-                    return true;
-                }
                 if (ORIGIN.equals(u.getHost())) return false;
                 // Embedded frames keep navigating inside their own box; only a
-                // top-level jump leaves the OS page for the in-app browser.
+                // top-level jump leaves the OS page for the Web app.
                 if (!req.isForMainFrame()) {
                     Identity.applyNavigation(view.getSettings(), u.toString());
                     return false;
@@ -930,16 +909,11 @@ public class MainActivity extends Activity {
             return s == null ? "" : s.stateJson();
         }
 
+        /** The Shields panel's settings; answers with the number of rules in use. */
         @JavascriptInterface
-        public boolean openInApp(String token, String url) {
-            if (!ok(token) || url == null || url.isEmpty()) return false;
-            try {
-                startActivity(new Intent(MainActivity.this, BrowserActivity.class)
-                        .putExtra("url", url));
-                return true;
-            } catch (Exception e) {
-                return false;
-            }
+        public int filters(String token, String json) {
+            if (!ok(token) || !AdBlock.configure(json)) return -1;
+            return AdBlock.size();
         }
 
         /**
@@ -1235,7 +1209,8 @@ public class MainActivity extends Activity {
         if (scheme.equals("http") || scheme.equals("https")) {
             /* Never the system browser: it does not use Tor, so the site would
                see this phone's real address. */
-            startActivity(new Intent(this, BrowserActivity.class).putExtra("url", u.toString()));
+            web.evaluateJavascript("window.Q&&Q.openWeb&&Q.openWeb("
+                    + JSONObject.quote(u.toString()) + ")", null);
             return;
         }
         if (scheme.equals("mailto")
