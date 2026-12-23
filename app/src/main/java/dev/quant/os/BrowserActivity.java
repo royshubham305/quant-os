@@ -103,6 +103,7 @@ public class BrowserActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        SiteData.init(this);
         /* Android can restore this activity in a fresh process without
            MainActivity, so the gate and the hardening cannot rely on it. */
         TorEngine.guard();
@@ -221,7 +222,10 @@ public class BrowserActivity extends Activity {
                 if (("http".equals(scheme) || "https".equals(scheme)) && !TorEngine.routed()) {
                     return TorEngine.heldOff();
                 }
-                if (!AdBlock.blocked(url.getHost())) return null;
+                if (!AdBlock.blocked(url.getHost())) {
+                    SiteData.seen(url.getHost());
+                    return null;
+                }
                 HashMap<String, String> headers = new HashMap<>();
                 headers.put("Cache-Control", "no-store");
                 return new WebResourceResponse("text/plain", "utf-8", 204,

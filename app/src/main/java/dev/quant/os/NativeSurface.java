@@ -174,6 +174,7 @@ class NativeSurface extends FrameLayout {
                 if (("http".equals(scheme) || "https".equals(scheme)) && !TorEngine.routed()) {
                     return TorEngine.heldOff();
                 }
+                SiteData.seen(host);
                 return null;
             }
 

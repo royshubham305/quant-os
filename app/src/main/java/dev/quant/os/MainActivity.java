@@ -88,7 +88,9 @@ import java.util.WeakHashMap;
 public class MainActivity extends Activity {
 
     private static final String TAG = "QuantOS";
-    private static final String ORIGIN = "appassets.androidplatform.net";
+    /** The site Burn must never wipe: the OS keeps its own data there. */
+    static final String ORIGIN_SITE = "androidplatform.net";
+    private static final String ORIGIN = "appassets." + ORIGIN_SITE;
     private static final String START_URL = "https://" + ORIGIN + "/assets/quant-os.html";
     private static final int REQ_FILES = 41;
     private static final int REQ_CAMERA = 42;
@@ -483,6 +485,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        SiteData.init(this);
         TorEngine.guard();
         Identity.loadHarden(this);
         if (BuildConfig.DEBUG || BuildConfig.TEST_COPY) {
@@ -616,6 +619,7 @@ public class MainActivity extends Activity {
                     if (("http".equals(scheme) || "https".equals(scheme)) && !TorEngine.routed()) {
                         return TorEngine.heldOff();
                     }
+                    SiteData.seen(host);
                     return null;
                 }
                 return assetResponse(u);
@@ -954,7 +958,17 @@ public class MainActivity extends Activity {
                     Identity.applyTo(web.getSettings(), web);
                     if (surface != null) surface.applyIdentity();
                     if ("burn".equals(safeAction(json))) {
-                        if (surface != null) surface.clearPageCache();
+                        /* Close the page first, or it would write its data back. */
+                        if (surface != null) {
+                            surface.clearPageCache();
+                            surface.reset();
+                        }
+                        if (!SiteData.burn()) {
+                            Toast.makeText(MainActivity.this, "Cookies are gone, but this"
+                                    + " WebView is too old to wipe all site data. Update"
+                                    + " Android System WebView, then burn again.",
+                                    Toast.LENGTH_LONG).show();
+                        }
                     }
                 }
             });
@@ -1015,6 +1029,18 @@ public class MainActivity extends Activity {
             } catch (Exception e) {
                 return "apply";
             }
+        }
+
+        /* ---------------- secrets (agent API key) ---------------- */
+
+        @JavascriptInterface
+        public boolean secretSet(String token, String name, String value) {
+            return ok(token) && KeyVault.set(getApplicationContext(), "page." + name, value);
+        }
+
+        @JavascriptInterface
+        public String secretGet(String token, String name) {
+            return ok(token) ? KeyVault.get(getApplicationContext(), "page." + name) : "";
         }
 
         /* ---------------- Tor bridge (Q.tor / Q.shield) ---------------- */

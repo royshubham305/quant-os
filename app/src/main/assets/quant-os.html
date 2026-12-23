@@ -15,6 +15,8 @@
       if (name === 'surfaceState') return String(n.surfaceState(t));
       if (name === 'openInApp') return n.openInApp(t, args[0]) === true;
       if (name === 'saveFile') return n.saveFile(t, args[0], args[1], args[2]) === true;
+      if (name === 'secretSet') return n.secretSet(t, args[0], args[1]) === true;
+      if (name === 'secretGet') return String(n.secretGet(t, args[0]));
       if (name === 'show') { n.show(t, args[0], args[1], args[2], args[3], args[4]); return; }
       if (name === 'bounds') { n.bounds(t, args[0], args[1], args[2], args[3]); return; }
       if (name === 'load') { n.load(t, args[0]); return; }
@@ -24,7 +26,7 @@
           name === 'torNewIdentity') return String(n[name](t));
       n[name](t);
     } catch (e) {
-      return name === 'surfaceState' ? '' : (name === 'openInApp' || name === 'saveFile') ? false : undefined;
+      return name === 'surfaceState' ? '' : (name === 'openInApp' || name === 'saveFile' || name === 'secretSet') ? false : undefined;
     }
   }
   function fwd(name) { return function () { return call(name, arguments); }; }
@@ -33,6 +35,7 @@
     reload: fwd('reload'), stop: fwd('stop'), reset: fwd('reset'), identity: fwd('identity'),
     viewMode: fwd('viewMode'),
     surfaceState: fwd('surfaceState'), openInApp: fwd('openInApp'), saveFile: fwd('saveFile'),
+    secretSet: fwd('secretSet'), secretGet: fwd('secretGet'),
     torStatus: fwd('torStatus'), torStart: fwd('torStart'), torStop: fwd('torStop'),
     torProbe: fwd('torProbe'), torNewIdentity: fwd('torNewIdentity')
   };
@@ -9210,7 +9213,7 @@ html[data-theme] body.lowpower .launcher,html[data-theme] body.lowpower .cc-scri
     }
     if (sub === 'burn') {
       var b = burn();
-      return 'identity BURNED -> ' + b.id + '  ' + b.net.hostname + '\nsite state and adblock counters wiped; native cookie store cleared through QuantNative when present.';
+      return 'identity BURNED -> ' + b.id + '  ' + b.net.hostname + '\nsite state and adblock counters wiped; in the APK, cookies and everything visited sites stored are wiped too.';
     }
     if (sub === 'new') {
       var fresh = generate({ label: anon.profile.label, ephemeral: anon.profile.ephemeral });
@@ -27356,6 +27359,24 @@ html[data-theme] body.lowpower .launcher,html[data-theme] body.lowpower .cc-scri
 
   var aiState = { lastError: '', latency: null, lastCheckedAt: 0 };
 
+  /* In the APK the key is kept by the shell, encrypted with an Android Keystore
+     key. The browser edition has no such place and keeps it with the settings. */
+  var AI_KEY = 'agent-api-key';
+  var aiKey = null;
+  function vault() {
+    var n = window.QuantNative;
+    return n && isFn(n.secretSet) && isFn(n.secretGet) ? n : null;
+  }
+  function aiWrite(cfg) {
+    var h = hostRef();
+    var saved = false;
+    try {
+      if (h.settings && isFn(h.settings.set)) { h.settings.set(AI_SETTING, cfg); saved = true; }
+    } catch (e) { saved = false; }
+    try { if (h.store && isFn(h.store.set)) { h.store.set(AI_SETTING, cfg); saved = true; } } catch (e) {}
+    return saved;
+  }
+
   function aiGet() {
     var cfg = {};
     var k;
@@ -27370,6 +27391,19 @@ html[data-theme] body.lowpower .launcher,html[data-theme] body.lowpower .cc-scri
       for (k in DEFAULT_AI) {
         if (hasOwn(DEFAULT_AI, k) && stored[k] != null && stored[k] !== '') cfg[k] = stored[k];
       }
+    }
+    var v = vault();
+    if (v) {
+      if (cfg.key) {
+        /* An older version left it in plain text: move it, then erase it. */
+        if (v.secretSet(AI_KEY, cfg.key)) {
+          aiKey = cfg.key;
+          cfg.key = '';
+          aiWrite(cfg);
+        } else aiKey = cfg.key;
+      }
+      if (aiKey === null) aiKey = v.secretGet(AI_KEY) || '';
+      cfg.key = aiKey;
     }
     cfg.temperature = Number(cfg.temperature) || 0;
     cfg.maxTokens = Number(cfg.maxTokens) || 800;
@@ -27396,22 +27430,27 @@ html[data-theme] body.lowpower .launcher,html[data-theme] body.lowpower .cc-scri
     }
     next.temperature = Math.max(0, Math.min(2, Number(next.temperature) || 0));
     next.maxTokens = Math.max(16, Math.min(8000, Math.round(Number(next.maxTokens) || 800)));
-    var h = hostRef();
-    var saved = false;
-    try {
-      if (h.settings && isFn(h.settings.set)) { h.settings.set(AI_SETTING, next); saved = true; }
-    } catch (e) { saved = false; }
-    try { if (h.store && isFn(h.store.set)) { h.store.set(AI_SETTING, next); saved = true; } } catch (e) {}
-    if (!saved) return { error: 'nowhere to store the provider settings: host.settings and host.store are both missing' };
+    var v = vault();
+    var publicPart = next;
+    if (v) {
+      if (next.key !== cur.key && !v.secretSet(AI_KEY, next.key)) {
+        return { error: 'Android could not store the key safely, so it was not saved' };
+      }
+      aiKey = next.key;
+      publicPart = {};
+      for (k in next) if (hasOwn(next, k)) publicPart[k] = next[k];
+      publicPart.key = '';
+    }
+    if (!aiWrite(publicPart)) return { error: 'nowhere to store the provider settings: host.settings and host.store are both missing' };
     return { ok: true, cfg: aiPublic(next) };
   }
 
-  /* Public view of the config: the key is never echoed anywhere it could be
-     logged, only whether one exists. */
+  /* Public view of the config: the key itself is never in it, only its last
+     four characters, so a tool or a log cannot give it away. */
   function aiPublic(cfg) {
     cfg = cfg || aiGet();
     return { mode: cfg.mode, base: cfg.base, model: cfg.model, temperature: cfg.temperature,
-      maxTokens: cfg.maxTokens, tools: cfg.tools, hasKey: !!cfg.key, key: cfg.key || '' };
+      maxTokens: cfg.maxTokens, tools: cfg.tools, hasKey: !!cfg.key, keyEnd: cfg.key.length > 8 ? cfg.key.slice(-4) : '' };
   }
 
   function aiConfigured(cfg) {
@@ -27542,7 +27581,6 @@ html[data-theme] body.lowpower .launcher,html[data-theme] body.lowpower .cc-scri
     presets: function () { return AI_PRESETS.slice(); },
     defaults: function () { var d = {}, k; for (k in DEFAULT_AI) if (hasOwn(DEFAULT_AI, k)) d[k] = DEFAULT_AI[k]; return d; },
     configured: function () { return aiConfigured(); },
-    raw: aiGet,
     endpoint: function () { var c = aiGet(); return c.base ? c.base + '/chat/completions' : ''; }
   };
 
@@ -28037,6 +28075,10 @@ html[data-theme] body.lowpower .launcher,html[data-theme] body.lowpower .cc-scri
   };
 
   Q.agent = A;
+  /* Moves an old plain-text key into the vault, once the whole OS is up. */
+  if (typeof window !== 'undefined' && vault()) {
+    window.addEventListener('load', function () { setTimeout(aiGet, 1000); });
+  }
   if (typeof module !== 'undefined' && module.exports) module.exports = Q.agent;
 })();
 
@@ -28157,10 +28199,9 @@ html[data-theme] body.lowpower .launcher,html[data-theme] body.lowpower .cc-scri
     };
   }
 
-  function maskKey(k) {
-    k = String(k || '');
-    if (!k) return 'no key stored';
-    return '••••••••' + k.slice(-4);
+  function maskKey(cfg) {
+    if (!cfg || !cfg.hasKey) return 'no key stored';
+    return '••••••••' + (cfg.keyEnd || '');
   }
 
   /* ---------------- mount ---------------- */
@@ -29128,9 +29169,9 @@ html[data-theme] body.lowpower .launcher,html[data-theme] body.lowpower .cc-scri
       body.querySelector('#ag-base').value = cfg.base ? String(cfg.base) : '';
       body.querySelector('#ag-model').value = cfg.model ? String(cfg.model) : '';
       /* The key never lands in DOM text: only a masked echo is shown. */
-      keyMask.textContent = maskKey(cfg.key);
+      keyMask.textContent = maskKey(cfg);
       body.querySelector('#ag-key').value = '';
-      body.querySelector('#ag-key').setAttribute('placeholder', cfg.key ? 'stored · ' + maskKey(cfg.key) : 'paste the provider key');
+      body.querySelector('#ag-key').setAttribute('placeholder', cfg.hasKey ? 'stored · ' + maskKey(cfg) : 'paste the provider key');
       var sel = body.querySelector('#ag-ai-preset');
       if (sel.getAttribute('data-ready') !== '1') {
         var presets = meth(ai, 'presets') ? call(ai, 'presets') : null;
@@ -29258,7 +29299,7 @@ html[data-theme] body.lowpower .launcher,html[data-theme] body.lowpower .cc-scri
       if (res && res.error) showError('provider settings: ' + res.error);
       renderAi();
       addLine('system', 'Saved provider settings · ' + (base || 'no endpoint') + ' · ' +
-        (model || 'no model') + ' · key ' + maskKey(key || (call(ai, 'get') || {}).key));
+        (model || 'no model') + ' · key ' + maskKey(call(ai, 'get')));
       refreshStatus();
     });
 
@@ -29280,7 +29321,7 @@ html[data-theme] body.lowpower .launcher,html[data-theme] body.lowpower .cc-scri
             (res.ms != null ? res.ms : (Date.now() - t0)) + ' ms' +
             (res.reply ? ' · "' + clip(String(res.reply), 60) + '"' : '');
           addLine('system', 'Provider test ok: ' + (res.model || ''));
-          keyMask.textContent = maskKey((call(ai, 'get') || {}).key);
+          keyMask.textContent = maskKey(call(ai, 'get'));
         } else {
           aiStatus.textContent = 'Failed · ' + clip(String(res.error || 'no detail'), 140);
           showError('remote model test failed: ' + (res.error || 'no detail'), null);
